@@ -41,10 +41,15 @@ type SendResult = {
   fatal?: boolean;
 };
 
-/** Brevo répond 403 tant que le compte n'est pas activé : réessayer ne sert à rien. */
+/**
+ * Brevo refuse l'envoi (compte non activé, suspendu ou clé révoquée) : réessayer
+ * ne sert à rien et abîme la réputation. On coupe tout de suite.
+ */
 function isAccountBlocked(status: number, detail: string): boolean {
-  if (status !== 403) return false;
-  return /not yet activated|not activated|account is not activated|activate your account/i.test(detail);
+  if (status !== 401 && status !== 403) return false;
+  return /not yet activated|not activated|activate your account|suspend|blocked|blocked by|deactivated|account.*locked|not authorised to send/i.test(
+    detail,
+  );
 }
 
 function env(name: string): string | undefined {
@@ -360,7 +365,7 @@ export async function sendProspectingEmails(request: Request): Promise<Response>
     ...(aborted
       ? {
           hint:
-            "Brevo refuse l'envoi : le compte n'est pas encore activé. Termine l'activation dans Brevo (vérification du numéro de téléphone et des informations d'entreprise) ou écris à contact@brevo.com pour demander l'activation, puis relance. Les leads non traités restent en statut New.",
+            "Brevo refuse l'envoi : le compte est bloqué (non activé ou suspendu). Vérifie l'état du compte dans Brevo et écris à contact@brevo.com depuis l'adresse du compte, puis relance. Les leads non traités restent en statut New, aucun n'est marqué Contacted.",
           setup: "https://app.brevo.com/settings/account",
         }
       : {}),
