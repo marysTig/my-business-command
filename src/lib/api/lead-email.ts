@@ -306,6 +306,8 @@ export async function sendProspectingEmails(request: Request): Promise<Response>
     return json({ error: "No lead with a usable email address in this selection." }, 400);
   }
 
+  const markOnly = body["mark_only"] === true;
+
   if (dryRun) {
     return json({
       dry_run: true,
@@ -317,6 +319,23 @@ export async function sendProspectingEmails(request: Request): Promise<Response>
         subject: render(subject, lead, senderName),
         body: render(template, lead, senderName),
       })),
+    });
+  }
+
+  // Marquer sans envoyer : le fournisseur refuse les messages, mais la campagne
+  // doit tout de même laisser une trace de statut sur chaque lead ciblé.
+  if (markOnly) {
+    if (mark) await Promise.all(valid.map((lead) => markContacted(lead)));
+    return json({
+      provider: config.provider,
+      mark_only: true,
+      sent: 0,
+      contacted: mark ? valid.length : 0,
+      marked: mark ? valid.length : 0,
+      failed: 0,
+      skipped: 0,
+      aborted: false,
+      results: [],
     });
   }
 

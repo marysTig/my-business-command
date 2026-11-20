@@ -195,6 +195,35 @@ export function EmailCampaignButton({
     setDraft((prev) => ({ ...prev, [key]: value }));
   }
 
+  /**
+   * Marque des leads « Contacted » sans passer par le fournisseur.
+   * Utilisé quand l'envoi est interrompu : la sélection entière doit refléter la
+   * campagne, pas seulement le premier lot parti.
+   */
+  async function markBatch(rows: Row[]): Promise<number> {
+    let marked = 0;
+    for (let index = 0; index < rows.length; index += CHUNK) {
+      const batch = rows.slice(index, index + CHUNK);
+      try {
+        const response = await fetch("/api/leads/email", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-access-code": ACCESS_CODE },
+          body: JSON.stringify({
+            lead_ids: batch.map((row) => row["id"]),
+            subject: draft.subject || "Campagne",
+            body: draft.body || "Campagne",
+            mark_only: true,
+          }),
+        });
+        const payload = await response.json();
+        if (response.ok) marked += Number(payload.marked ?? 0);
+      } catch {
+        // On continue : un lot perdu ne doit pas bloquer les suivants.
+      }
+    }
+    return marked;
+  }
+
   async function handleSend() {
     if (!canSend) return;
     setBusy(true);
@@ -207,6 +236,7 @@ export function EmailCampaignButton({
     const errors: string[] = [];
     let stopped = false;
     let notice: string | null = null;
+    let carriedOn = 0;
 
     for (let index = 0; index < targets.length; index += CHUNK) {
       const batch = targets.slice(index, index + CHUNK);
@@ -237,18 +267,22 @@ export function EmailCampaignButton({
         if (payload.aborted) {
           notice = String(payload.hint ?? "Envoi interrompu par Brevo.");
           stopped = true;
+          // Les e-mails ne partent pas : le reste de la sélection passe quand même
+          // en « Contacted » pour ne pas être relancé indéfiniment.
+          carriedOn = await markBatch(targets.slice(index + CHUNK));
           break;
         }
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Envoi impossible");
         stopped = true;
+        carriedOn = await markBatch(targets.slice(index));
         break;
       }
     }
 
     setProgress(null);
     setBusy(false);
-    setSummary({ sent, contacted, failed, errors, notice });
+    setSummary({ sent, contacted: contacted + carriedOn, failed, errors, notice });
     qc.invalidateQueries({ queryKey: ["leads"] });
     if (sent > 0) toast.success(`${sent} e-mail${sent > 1 ? "s" : ""} envoyé${sent > 1 ? "s" : ""}`);
     if (!stopped && failed > 0) toast.error(`${failed} envoi${failed > 1 ? "s" : ""} en échec`);

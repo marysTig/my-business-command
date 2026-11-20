@@ -27,8 +27,9 @@
  *   GET    /api/leads/email         email sending config (provider, sender, missing vars)
  *   POST   /api/leads/email         { lead_ids | country, subject, body, sender_email,
  *                                   sender_name?, reply_to?, dry_run?, skip_contacted?,
- *                                   mark_contacted? } -> sends one personalized email per
- *                                   lead (max 25 per request) via Brevo
+ *                                   mark_contacted?, mark_only? } -> sends one personalized email per
+ *                                   lead (max 25 per request) via Brevo; mark_only=true only
+ *                                   moves the leads to Contacted (no email sent)
  *   GET    /api/tables              every table with its readable/writable columns
  *   GET    /api/records/:table      rows; query params are filters (?status=eq.Active),
  *                                   plus limit (1-500), offset, order, asc, select
