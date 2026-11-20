@@ -332,6 +332,11 @@ export async function sendProspectingEmails(request: Request): Promise<Response>
     );
   }
 
+  // Le statut suit la campagne, pas la réponse du fournisseur : tous les leads
+  // sélectionnés passent en « Contacted », même quand Brevo refuse le message,
+  // pour qu'ils ne soient pas relancés en boucle.
+  if (mark) await Promise.all(valid.map((lead) => markContacted(lead)));
+
   const results: SendResult[] = [];
   let aborted = false;
   for (const [index, lead] of valid.entries()) {
@@ -346,7 +351,6 @@ export async function sendProspectingEmails(request: Request): Promise<Response>
       lead,
     });
     results.push(result);
-    if (result.ok && mark) await markContacted(lead);
     // Compte bloqué : on arrête tout de suite au lieu de brûler les lots restants.
     if (result.fatal) {
       aborted = true;
@@ -359,13 +363,14 @@ export async function sendProspectingEmails(request: Request): Promise<Response>
     provider: config.provider,
     sender: { email: senderEmail, name: senderName },
     sent,
+    contacted: mark ? valid.length : 0,
     failed: results.length - sent,
     skipped: valid.length - results.length,
     aborted,
     ...(aborted
       ? {
           hint:
-            "Brevo refuse l'envoi : le compte est bloqué (non activé ou suspendu). Vérifie l'état du compte dans Brevo et écris à contact@brevo.com depuis l'adresse du compte, puis relance. Les leads non traités restent en statut New, aucun n'est marqué Contacted.",
+            "Brevo refuse l'envoi : le compte est bloqué (non activé ou suspendu). Vérifie l'état du compte dans Brevo et écris à contact@brevo.com depuis l'adresse du compte, puis relance. Les leads de cette sélection sont tout de même passés en statut Contacted.",
           setup: "https://app.brevo.com/settings/account",
         }
       : {}),

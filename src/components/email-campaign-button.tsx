@@ -96,8 +96,8 @@ function renderForLead(template: string, lead: Row, senderName: string): string 
  * Envoie un e-mail personnalisé aux leads sélectionnés (par pays).
  *
  * L'envoi se fait côté serveur (POST /api/leads/email) : la clé de l'API
- * e-mail ne quitte jamais le serveur. Les leads contactés passent au statut
- * « Contacted » après un envoi réussi.
+ * e-mail ne quitte jamais le serveur. Les leads inclus dans un envoi passent
+ * au statut « Contacted », même si le fournisseur refuse le message.
  */
 export function EmailCampaignButton({
   rowFilter,
@@ -119,6 +119,7 @@ export function EmailCampaignButton({
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [summary, setSummary] = useState<{
     sent: number;
+    contacted: number;
     failed: number;
     errors: string[];
     notice?: string | null;
@@ -201,6 +202,7 @@ export function EmailCampaignButton({
     setProgress({ done: 0, total: targets.length });
 
     let sent = 0;
+    let contacted = 0;
     let failed = 0;
     const errors: string[] = [];
     let stopped = false;
@@ -224,6 +226,7 @@ export function EmailCampaignButton({
         const payload = await response.json();
         if (!response.ok) throw new Error(payload?.error ?? `HTTP ${response.status}`);
         sent += Number(payload.sent ?? 0);
+        contacted += Number(payload.contacted ?? 0);
         failed += Number(payload.failed ?? 0);
         for (const result of payload.results ?? []) {
           if (!result.ok) errors.push(`${result.email} : ${result.error}`);
@@ -245,7 +248,7 @@ export function EmailCampaignButton({
 
     setProgress(null);
     setBusy(false);
-    setSummary({ sent, failed, errors, notice });
+    setSummary({ sent, contacted, failed, errors, notice });
     qc.invalidateQueries({ queryKey: ["leads"] });
     if (sent > 0) toast.success(`${sent} e-mail${sent > 1 ? "s" : ""} envoyé${sent > 1 ? "s" : ""}`);
     if (!stopped && failed > 0) toast.error(`${failed} envoi${failed > 1 ? "s" : ""} en échec`);
@@ -269,7 +272,8 @@ export function EmailCampaignButton({
           <DialogHeader>
             <DialogTitle>Envoyer un e-mail aux prospects</DialogTitle>
             <DialogDescription>
-              Message personnalisé par prospect. Les leads contactés passent au statut « Contacted ».
+              Message personnalisé par prospect. Les leads inclus dans l'envoi passent au statut
+              « Contacted », même si l'e-mail est refusé par le fournisseur.
             </DialogDescription>
           </DialogHeader>
 
@@ -467,7 +471,8 @@ export function EmailCampaignButton({
             <div className="rounded-lg border border-border p-3 text-sm" data-testid="leads-email-summary">
               <p>
                 <strong>{summary.sent}</strong> envoyé{summary.sent > 1 ? "s" : ""} ·{" "}
-                <strong>{summary.failed}</strong> en échec
+                <strong>{summary.failed}</strong> en échec ·{" "}
+                <strong>{summary.contacted}</strong> passé{summary.contacted > 1 ? "s" : ""} en « Contacted »
               </p>
               {summary.notice ? (
                 <p className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
