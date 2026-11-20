@@ -1,5 +1,8 @@
 import type { Row } from "@/lib/db";
 
+/** The export only ever carries the first leads of the listed order. */
+export const MAX_EXPORT_ROWS = 300;
+
 const text = (value: unknown) => {
   if (value === null || value === undefined) return "";
   return String(value);
@@ -29,7 +32,8 @@ const HEADERS = [
  * page. The spreadsheet library is imported on demand so it never weighs on the
  * dashboard's first load.
  */
-export async function exportLeadsToExcel(rows: Row[], fileName: string): Promise<void> {
+export async function exportLeadsToExcel(allRows: Row[], fileName: string): Promise<void> {
+  const rows = allRows.slice(0, MAX_EXPORT_ROWS);
   if (rows.length === 0) return;
   // The package ships separate entry points; this one writes in the browser.
   const { default: writeXlsxFile } = await import("write-excel-file/browser");

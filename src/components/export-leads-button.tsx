@@ -4,11 +4,12 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { useRows, type Row } from "@/lib/db";
-import { exportLeadsToExcel } from "@/lib/export-leads";
+import { exportLeadsToExcel, MAX_EXPORT_ROWS } from "@/lib/export-leads";
 
 /**
  * Exports the leads currently listed (the optional filter mirrors the page's
- * sub-section) so the file always matches what the user sees.
+ * sub-section) so the file always matches what the user sees. Only the first
+ * 300 leads are written, in the listed order.
  */
 export function ExportLeadsButton({
   fileName,
@@ -20,6 +21,7 @@ export function ExportLeadsButton({
   const { data = [] } = useRows("leads", {});
   const [busy, setBusy] = useState(false);
   const rows = rowFilter ? data.filter(rowFilter) : data;
+  const exportCount = Math.min(rows.length, MAX_EXPORT_ROWS);
 
   async function handleClick() {
     if (rows.length === 0) {
@@ -29,7 +31,7 @@ export function ExportLeadsButton({
     setBusy(true);
     try {
       await exportLeadsToExcel(rows, fileName);
-      toast.success(`${rows.length} leads exportés`);
+      toast.success(`${exportCount} leads exportés (limite ${MAX_EXPORT_ROWS})`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Export impossible");
     } finally {
@@ -44,7 +46,7 @@ export function ExportLeadsButton({
       data-testid="leads-export"
       disabled={busy}
       onClick={handleClick}
-      title="Télécharger la liste en .xlsx (Excel)"
+      title={`Télécharger les ${MAX_EXPORT_ROWS} premiers leads en .xlsx (Excel)`}
     >
       <FileSpreadsheet className="size-4" />
       {busy ? "Export…" : "Exporter Excel"}
