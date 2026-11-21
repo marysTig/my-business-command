@@ -9,6 +9,9 @@ const ALGERIA = [
   "el bayadh", "illizi", "bordj bou arreridj", "boumerdes", "el tarf", "tindouf", "tissemsilt",
   "el oued", "khenchela", "souk ahras", "tipaza", "mila", "ain defla", "naama",
   "ain temouchent", "ghardaia", "relizane", "touggourt", "djanet", "el meniaa",
+  // Wilayas créées en 2019 et grandes communes absentes de la liste ci-dessus.
+  "beni abbes", "in salah", "in guezzam", "ouled djellal", "timimoun",
+  "bordj badji mokhtar", "el m'ghair", "el mghair", "barika",
 ];
 
 const normalize = (value: unknown) =>

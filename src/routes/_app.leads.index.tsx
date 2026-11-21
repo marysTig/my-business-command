@@ -4,6 +4,7 @@ import { CrudPage } from "@/components/crud-page";
 import { EmailCampaignButton } from "@/components/email-campaign-button";
 import { ExportLeadsButton } from "@/components/export-leads-button";
 import { StatusBadge } from "@/components/status-badge";
+import { PhoneWithWhatsApp } from "@/components/whatsapp-link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRows } from "@/lib/db";
 import { LEAD_STATUSES } from "@/lib/entities";
@@ -79,7 +80,13 @@ function LeadsPage() {
         columns={[
           { key: "name", header: "Entreprise" },
           { key: "email", header: "Email" },
-          { key: "phone", header: "Téléphone" },
+          {
+            key: "phone",
+            header: "Téléphone / WhatsApp",
+            render: (row) => (
+              <PhoneWithWhatsApp value={row["phone"]} country={leadCountry(row)} />
+            ),
+          },
           { key: "desired_city", header: "Ville / wilaya" },
           { key: "service", header: "Service", className: "hidden md:table-cell" },
           { key: "desired_property_type", header: "Besoin", className: "hidden lg:table-cell" },
