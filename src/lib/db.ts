@@ -19,16 +19,26 @@ export function useRows(table: string, options: ListOptions = {}) {
     queryKey: [table, filters ?? null, order ?? null, limit ?? null],
     enabled,
     queryFn: async () => {
-      let q = (supabase.from(table as never) as any).select("*");
-      for (const [key, value] of Object.entries(filters ?? {})) {
-        if (value === undefined || value === null || value === "") continue;
-        q = q.eq(key, value);
+      // Supabase renvoie 1000 lignes au maximum par requête : on pagine pour que
+      // les listes, les compteurs et le filtre pays portent sur toute la table.
+      const PAGE = 1000;
+      const MAX_ROWS = 20000;
+      const rows: Row[] = [];
+      for (let from = 0; from < MAX_ROWS; from += PAGE) {
+        const to = Math.min(from + PAGE, MAX_ROWS) - 1;
+        let q = (supabase.from(table as never) as any).select("*").range(from, to);
+        for (const [key, value] of Object.entries(filters ?? {})) {
+          if (value === undefined || value === null || value === "") continue;
+          q = q.eq(key, value);
+        }
+        q = q.order(order?.column ?? "created_at", { ascending: order?.ascending ?? false });
+        const { data, error } = await q;
+        if (error) throw error;
+        const page = (data ?? []) as Row[];
+        rows.push(...page);
+        if (page.length < PAGE) break;
       }
-      q = q.order(order?.column ?? "created_at", { ascending: order?.ascending ?? false });
-      if (limit) q = q.limit(limit);
-      const { data, error } = await q;
-      if (error) throw error;
-      return (data ?? []) as Row[];
+      return limit ? rows.slice(0, limit) : rows;
     },
   });
 }
