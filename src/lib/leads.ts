@@ -21,6 +21,13 @@ const normalize = (value: unknown) =>
     .toLowerCase();
 
 /**
+ * Détecte un nom de wilaya en mot entier : « Oran » ne doit pas sortir de
+ * « Romorantin-Lanthenay », ni « Mila » de « Mimet ».
+ */
+const ALGERIA_PATTERNS = ALGERIA.map((w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`));
+const hasWilaya = (value: string) => ALGERIA_PATTERNS.some((pattern) => pattern.test(value));
+
+/**
  * Pays du prospect.
  *
  * A `country` column wins when it exists; otherwise the country is read from
@@ -30,10 +37,10 @@ export function leadCountry(row: Row): string {
   const explicit = String(row["country"] ?? "").trim();
   if (explicit) return explicit;
   const city = normalize(row["desired_city"]);
-  if (city && ALGERIA.some((w) => city.includes(w))) return "Algérie";
+  if (city && hasWilaya(city)) return "Algérie";
   const notes = normalize(row["notes"]);
   if (/france|francais|francaise/.test(notes)) return "France";
-  if (ALGERIA.some((w) => notes.includes(w))) return "Algérie";
+  if (hasWilaya(notes)) return "Algérie";
   return "";
 }
 

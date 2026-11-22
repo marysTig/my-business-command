@@ -49,6 +49,8 @@ Message adressé à l'adresse professionnelle publiée par {{entreprise}}. Pour 
 
 type Draft = {
   country: string;
+  /** Liste (colonne « source ») ciblée ; vide = toutes les listes. */
+  list: string;
   senderName: string;
   senderEmail: string;
   subject: string;
@@ -60,6 +62,7 @@ type Draft = {
 function readDraft(defaultCountry: string): Draft {
   const fallback: Draft = {
     country: defaultCountry,
+    list: "",
     senderName: "",
     senderEmail: "",
     subject: DEFAULT_SUBJECT,
@@ -169,10 +172,16 @@ export function EmailCampaignButton({
     }
   }, [draft, open]);
 
+  const lists = useMemo(
+    () => [...new Set(data.map((row) => String(row["source"] ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")),
+    [data],
+  );
+
   const recipients = useMemo(() => {
     return data.filter((row) => {
       if (rowFilter && !rowFilter(row)) return false;
       if (draft.country !== "all" && leadCountry(row) !== draft.country) return false;
+      if (draft.list && String(row["source"] ?? "").trim() !== draft.list) return false;
       if (!hasEmail(row)) return false;
       if (draft.skipContacted && String(row["status"] ?? "") === "Contacted") return false;
       return true;
@@ -340,6 +349,30 @@ export function EmailCampaignButton({
                 <option value="France">France</option>
                 <option value="Algérie">Algérie</option>
               </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <Label htmlFor="leads-email-list" className="mb-1.5 block text-sm">
+                Liste (source)
+              </Label>
+              <select
+                id="leads-email-list"
+                aria-label="Limiter les destinataires à une liste"
+                data-testid="leads-email-list"
+                value={draft.list}
+                onChange={(e) => set("list", e.target.value)}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                <option value="">Toutes les listes</option>
+                {lists.map((source) => (
+                  <option key={source} value={source}>
+                    {source} ({data.filter((row) => String(row["source"] ?? "").trim() === source).length})
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Choisissez la liste à contacter : les anciennes listes restent intactes et ne sont pas relancées.
+              </p>
             </div>
 
             <div>
