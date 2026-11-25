@@ -4,6 +4,7 @@ import { computeInsights } from "./insights";
 import {
   isValidColumn,
   isValidTable,
+  missingColumn,
   TABLE_COLUMNS,
   TABLE_NAMES,
   type TableName,
@@ -513,20 +514,29 @@ export async function executeTool(
     }
 
     const filters = parseFilters(table, args["filters"]);
-    let query = supabase.from(table).select(select);
-    query = applyFilters(query, filters);
     const orderBy =
       typeof args["order_by"] === "string" && isValidColumn(table, args["order_by"])
         ? args["order_by"]
         : TABLE_COLUMNS[table].includes("created_at")
           ? "created_at"
           : "id";
-    query = query.order(orderBy, { ascending: args["order_asc"] === true });
-    query = query.limit(parseLimit(args["limit"]));
+    const ascending = args["order_asc"] === true;
+    const limit = parseLimit(args["limit"]);
 
-    const { data, error } = await query;
-    if (error) throw error;
-    return data;
+    // A column listed in TABLE_COLUMNS but not created yet (42703) is dropped
+    // and the read retried, so an un-migrated column cannot fail every query.
+    const columns = select.split(",");
+    for (let attempt = 0; ; attempt += 1) {
+      let query = supabase.from(table).select(columns.join(","));
+      query = applyFilters(query, filters);
+      query = query.order(orderBy, { ascending }).limit(limit);
+      const { data, error } = await query;
+      if (!error) return data;
+      const missing = attempt < 3 ? missingColumn(error) : null;
+      const index = missing ? columns.indexOf(missing) : -1;
+      if (index === -1 || columns.length === 1) throw error;
+      columns.splice(index, 1);
+    }
   }
 
   if (name === "count_table") {
@@ -633,18 +643,30 @@ export async function executeTool(
   if (name === "describe_table") {
     if (!isValidTable(args["table"])) throw new Error(`Invalid table "${String(args["table"])}".`);
     const table = args["table"] as TableName;
-    const columns = TABLE_COLUMNS[table].join(",");
-    const { data, error, count } = await supabase
-      .from(table)
-      .select(columns, { count: "exact" })
-      .limit(1);
-    if (error) throw error;
+    const columns = [...(TABLE_COLUMNS[table] as readonly string[])];
+    let sample: unknown = null;
+    let rows = 0;
+    for (let attempt = 0; ; attempt += 1) {
+      const { data, error, count } = await supabase
+        .from(table)
+        .select(columns.join(","), { count: "exact" })
+        .limit(1);
+      if (!error) {
+        sample = (data as unknown[] | null)?.[0] ?? null;
+        rows = count ?? 0;
+        break;
+      }
+      const missing = attempt < 3 ? missingColumn(error) : null;
+      const index = missing ? columns.indexOf(missing) : -1;
+      if (index === -1 || columns.length === 1) throw error;
+      columns.splice(index, 1);
+    }
     return {
       table,
-      columns: TABLE_COLUMNS[table],
-      rows: count ?? 0,
-      sample: (data as unknown[] | null)?.[0] ?? null,
-      writable: TABLE_COLUMNS[table].filter((c) => !PROTECTED_COLUMNS.includes(c)),
+      columns,
+      rows,
+      sample,
+      writable: columns.filter((c) => !PROTECTED_COLUMNS.includes(c)),
     };
   }
 

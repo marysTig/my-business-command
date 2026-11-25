@@ -41,6 +41,9 @@
  * Filter operators: eq (default), neq, gt, gte, lt, lte, ilike, is (e.g. ?notes=ilike.invoice,
  * ?closed_at=is.null). Unknown columns are rejected with 400 and the valid list.
  *
+ * leads.whatsapp_status records the one-off WhatsApp check of a number:
+ * null = never checked, "yes" = the number has WhatsApp, "no" = it has not.
+ *
  * Sections for research: tasks, customers, sales, cars, saas, websites, products,
  * resources, leads, properties, velora, expenses, team.
  */
@@ -53,6 +56,7 @@ import {
   TABLE_NAMES,
   isValidColumn,
   isValidTable,
+  missingColumn,
   type TableName,
 } from "@/lib/ai/schemas";
 import { computeInsights } from "@/lib/ai/insights";
@@ -514,12 +518,15 @@ function clampInt(raw: string | null, fallback: number, min: number, max: number
 }
 
 /** PostgREST query string built from ?<column>=<operator>.<value> pairs. */
-function listQuery(table: TableName, url: URL): string {
+function listQuery(table: TableName, url: URL, dropped: ReadonlySet<string> = new Set()): string {
   const params = new URLSearchParams();
-  params.set("select", recordColumns(table, url.searchParams.get("select")).join(","));
+  const columns = recordColumns(table, url.searchParams.get("select")).filter(
+    (column) => !dropped.has(column),
+  );
+  params.set("select", (columns.length > 0 ? columns : ["id"]).join(","));
 
   for (const [key, raw] of url.searchParams) {
-    if (RESERVED_PARAMS.has(key)) continue;
+    if (RESERVED_PARAMS.has(key) || dropped.has(key)) continue;
     if (!isValidColumn(table, key)) {
       throw new HttpError(
         400,
@@ -549,36 +556,59 @@ function listQuery(table: TableName, url: URL): string {
 
 async function listRecords(table: TableName, url: URL): Promise<Response> {
   const { url: base, key } = supabaseConfig();
-  const response = await fetch(`${base}/rest/v1/${table}?${listQuery(table, url)}`, {
-    headers: supabaseHeaders(key, { prefer: "count=exact" }),
-  });
-  if (!response.ok) {
-    throw new HttpError(500, `Could not read ${table}: ${await response.text()}`);
+  // A column listed in TABLE_COLUMNS but not created yet (42703) is dropped and
+  // the request retried, so the mirror keeps working during a migration.
+  const dropped = new Set<string>();
+  for (let attempt = 0; ; attempt += 1) {
+    const response = await fetch(`${base}/rest/v1/${table}?${listQuery(table, url, dropped)}`, {
+      headers: supabaseHeaders(key, { prefer: "count=exact" }),
+    });
+    if (!response.ok) {
+      const body = await response.text();
+      const missing = attempt < 4 ? missingColumn(body) : null;
+      if (missing && !dropped.has(missing)) {
+        dropped.add(missing);
+        continue;
+      }
+      throw new HttpError(500, `Could not read ${table}: ${body}`);
+    }
+    const rows = (await response.json()) as unknown[];
+    const range = response.headers.get("content-range") ?? "";
+    const total = Number(range.split("/")[1] ?? "");
+    return json({
+      table,
+      count: Array.isArray(rows) ? rows.length : 0,
+      total: Number.isFinite(total) ? total : null,
+      rows,
+    });
   }
-  const rows = (await response.json()) as unknown[];
-  const range = response.headers.get("content-range") ?? "";
-  const total = Number(range.split("/")[1] ?? "");
-  return json({
-    table,
-    count: Array.isArray(rows) ? rows.length : 0,
-    total: Number.isFinite(total) ? total : null,
-    rows,
-  });
 }
 
 async function getRecord(table: TableName, id: string): Promise<Response> {
   const { url: base, key } = supabaseConfig();
-  const select = (TABLE_COLUMNS[table] as readonly string[]).join(",");
-  const response = await fetch(
-    `${base}/rest/v1/${table}?select=${select}&id=eq.${encodeURIComponent(id)}&limit=1`,
-    { headers: supabaseHeaders(key) },
-  );
-  if (!response.ok) {
-    throw new HttpError(500, `Could not read ${table}: ${await response.text()}`);
+  const dropped = new Set<string>();
+  for (let attempt = 0; ; attempt += 1) {
+    const columns = (TABLE_COLUMNS[table] as readonly string[]).filter(
+      (column) => !dropped.has(column),
+    );
+    const select = (columns.length > 0 ? columns : ["id"]).join(",");
+    const response = await fetch(
+      `${base}/rest/v1/${table}?select=${select}&id=eq.${encodeURIComponent(id)}&limit=1`,
+      { headers: supabaseHeaders(key) },
+    );
+    if (!response.ok) {
+      const body = await response.text();
+      const missing = attempt < 4 ? missingColumn(body) : null;
+      if (missing && !dropped.has(missing)) {
+        dropped.add(missing);
+        continue;
+      }
+      throw new HttpError(500, `Could not read ${table}: ${body}`);
+    }
+    const rows = (await response.json()) as Array<Record<string, unknown>>;
+    if (!rows[0]) throw new HttpError(404, `No row with id ${id} in "${table}".`);
+    return json({ table, record: rows[0] });
   }
-  const rows = (await response.json()) as Array<Record<string, unknown>>;
-  if (!rows[0]) throw new HttpError(404, `No row with id ${id} in "${table}".`);
-  return json({ table, record: rows[0] });
 }
 
 async function createRecord(table: TableName, request: Request): Promise<Response> {

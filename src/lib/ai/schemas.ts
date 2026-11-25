@@ -158,6 +158,7 @@ export const TABLE_COLUMNS = {
     "status",
     "updated_at",
     "user_id",
+    "whatsapp_status",
   ],
   personal_expenses: [
     "amount",
@@ -346,6 +347,30 @@ export type TableName = keyof typeof TABLE_COLUMNS;
 export type ColumnName = (typeof TABLE_COLUMNS)[keyof typeof TABLE_COLUMNS][number];
 
 export const TABLE_NAMES = Object.keys(TABLE_COLUMNS) as TableName[];
+
+/**
+ * Name of the column PostgREST reports as missing (SQLSTATE 42703), or null.
+ *
+ * TABLE_COLUMNS can list a column before the SQL that creates it has been run,
+ * and selects built from that list would then fail as a whole. Callers drop the
+ * named column and retry, so an un-migrated column never breaks reads.
+ * Accepts a PostgREST error object or its raw JSON body.
+ */
+export function missingColumn(error: unknown): string | null {
+  let payload: { code?: unknown; message?: unknown } | null = null;
+  if (typeof error === "string") {
+    try {
+      payload = JSON.parse(error) as { code?: unknown; message?: unknown };
+    } catch {
+      payload = null;
+    }
+  } else if (error && typeof error === "object") {
+    payload = error as { code?: unknown; message?: unknown };
+  }
+  if (!payload || String(payload.code ?? "") !== "42703") return null;
+  const match = /column\s+(?:\w+\.)?"?(\w+)"?\s+does not exist/i.exec(String(payload.message ?? ""));
+  return match?.[1] ?? null;
+}
 
 export function isValidTable(value: unknown): value is TableName {
   // Own keys only: "in" would also accept "__proto__" and friends.
