@@ -39,6 +39,7 @@ export function CrudPage({
   rowFilter,
   pageSize = 40,
   countryFilter,
+  selectFilters,
 }: {
   table: string;
   title: string;
@@ -58,12 +59,20 @@ export function CrudPage({
     options: readonly string[];
     match: (row: Row, value: string) => boolean;
   };
+  /** Extra native pickers (WhatsApp check, …), each one filters the rows. */
+  selectFilters?: readonly {
+    label: string;
+    testid: string;
+    options: readonly { value: string; label: string }[];
+    match: (row: Row, value: string) => boolean;
+  }[];
 }) {
   const { data = [], isLoading } = useRows(table, {});
   const del = useDeleteRow(table);
   const [term, setTerm] = useState("");
   const [status, setStatus] = useState("all");
   const [country, setCountry] = useState("all");
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<Row | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<Row | null>(null);
@@ -78,10 +87,26 @@ export function CrudPage({
       if (rowFilter && !rowFilter(row)) return false;
       if (statusField && status !== "all" && row[statusField] !== status) return false;
       if (countryFilter && country !== "all" && !countryFilter.match(row, country)) return false;
+      for (const filter of selectFilters ?? []) {
+        const value = picked[filter.testid] ?? "";
+        if (value && !filter.match(row, value)) return false;
+      }
       if (!q) return true;
       return cols.some((c) => String(row[c] ?? "").toLowerCase().includes(q));
     });
-  }, [data, term, status, statusField, table, label, rowFilter, countryFilter, country]);
+  }, [
+    data,
+    term,
+    status,
+    statusField,
+    table,
+    label,
+    rowFilter,
+    countryFilter,
+    country,
+    selectFilters,
+    picked,
+  ]);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
@@ -162,6 +187,26 @@ export function CrudPage({
             ))}
           </select>
         ) : null}
+        {(selectFilters ?? []).map((filter) => (
+          <select
+            key={filter.testid}
+            aria-label={filter.label}
+            data-testid={filter.testid}
+            value={picked[filter.testid] ?? ""}
+            onChange={(e) => {
+              setPicked((prev) => ({ ...prev, [filter.testid]: e.target.value }));
+              setPage(0);
+            }}
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-48"
+          >
+            <option value="">{filter.label}</option>
+            {filter.options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        ))}
       </div>
 
       {isLoading ? (

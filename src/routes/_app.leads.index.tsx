@@ -4,7 +4,7 @@ import { CrudPage } from "@/components/crud-page";
 import { EmailCampaignButton } from "@/components/email-campaign-button";
 import { ExportLeadsButton } from "@/components/export-leads-button";
 import { StatusBadge } from "@/components/status-badge";
-import { PhoneWithWhatsApp } from "@/components/whatsapp-link";
+import { PhoneWithWhatsApp, WhatsAppCheck, whatsappHref } from "@/components/whatsapp-link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRows } from "@/lib/db";
 import { LEAD_STATUSES } from "@/lib/entities";
@@ -37,6 +37,14 @@ function LeadStats() {
   const cities = new Set(
     data.map((row) => String(row["desired_city"] ?? "").trim()).filter(Boolean),
   ).size;
+  // Seuls les mobiles algériens peuvent avoir WhatsApp : ils forment la liste à
+  // trancher une fois, puis le compteur rappelle où en est le contrôle.
+  const algerianMobiles = data.filter(
+    (row) => leadCountry(row) === "Algérie" && whatsappHref(row["phone"], "Algérie"),
+  );
+  const whatsappChecked = algerianMobiles.filter((row) =>
+    String(row["whatsapp_status"] ?? "").trim(),
+  ).length;
 
   const stats = [
     { label: "Leads", value: String(data.length) },
@@ -44,10 +52,14 @@ function LeadStats() {
     { label: "En cours", value: String(open) },
     { label: "Gagnés", value: String(won) },
     { label: "Villes / wilayas", value: String(cities) },
+    {
+      label: "WhatsApp vérifiés (Algérie)",
+      value: `${whatsappChecked} / ${algerianMobiles.length}`,
+    },
   ];
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       {stats.map((stat) => (
         <Card key={stat.label} data-testid={`leads-stat-${stat.label.toLowerCase().replace(/[^a-z]+/g, "-")}`}>
           <CardHeader className="pb-2">
@@ -61,9 +73,25 @@ function LeadStats() {
 }
 
 function LeadsPage() {
+  const { data: allRows = [] } = useRows("leads", {});
+  // La colonne arrive avec supabase/leads-whatsapp.sql : sans elle, on explique
+  // au lieu d'afficher un sélecteur qui échouerait à l'enregistrement.
+  const whatsappReady =
+    allRows.length === 0 || allRows.some((row) => "whatsapp_status" in row);
+
   return (
     <div className="space-y-6">
       <LeadStats />
+      {whatsappReady ? null : (
+        <div
+          data-testid="leads-whatsapp-setup"
+          className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+        >
+          La colonne « WhatsApp vérifié » s'active après avoir exécuté une seule fois{" "}
+          <code className="font-mono">supabase/leads-whatsapp.sql</code> dans l'éditeur SQL
+          Supabase.
+        </div>
+      )}
       <CrudPage
         table="leads"
         title="Leads"
@@ -71,6 +99,21 @@ function LeadsPage() {
         statusField="status"
         statusOptions={LEAD_STATUSES}
         countryFilter={{ options: LEAD_COUNTRIES, match: (row, value) => leadCountry(row) === value }}
+        selectFilters={[
+          {
+            label: "Statut WhatsApp",
+            testid: "crud-wa-filter",
+            options: [
+              { value: "unchecked", label: "Non vérifié" },
+              { value: "yes", label: "WhatsApp ✓" },
+              { value: "no", label: "Pas de WhatsApp" },
+            ],
+            match: (row, value) =>
+              value === "unchecked"
+                ? !String(row["whatsapp_status"] ?? "").trim()
+                : row["whatsapp_status"] === value,
+          },
+        ]}
         toolbar={
           <>
             <ExportLeadsButton fileName="leads-algerie" />
@@ -86,6 +129,16 @@ function LeadsPage() {
             render: (row) => (
               <PhoneWithWhatsApp value={row["phone"]} country={leadCountry(row)} />
             ),
+          },
+          {
+            key: "whatsapp_status",
+            header: "WhatsApp vérifié",
+            render: (row) =>
+              whatsappReady ? (
+                <WhatsAppCheck row={row} />
+              ) : (
+                <span className="text-xs text-muted-foreground">SQL à exécuter</span>
+              ),
           },
           { key: "desired_city", header: "Ville / wilaya" },
           { key: "service", header: "Service", className: "hidden md:table-cell" },
