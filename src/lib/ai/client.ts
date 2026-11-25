@@ -112,15 +112,27 @@ function noteSuccess(slot: Slot) {
 export async function chatCompletions(
   payload: Record<string, unknown>,
   preferredSlot?: string,
+  options: { pinnedOnly?: boolean } = {},
 ) {
   const slots = readSlots();
   const order = orderedSlots(slots);
   cursor = (cursor + 1) % slots.length;
-  // Stay on the same key/model for a whole conversation turn: providers format
-  // their tool calls differently, so switching mid-loop breaks the payload.
+  // Stay on the same key/model for a whole conversation turn: providers sign
+  // their tool calls (Gemini's thought_signature, for example) and reject a call
+  // signed by someone else — "Function call is missing a thought_signature".
   if (preferredSlot) {
     const index = order.findIndex((s) => s.id === preferredSlot);
     if (index > 0) order.unshift(...order.splice(index, 1));
+    if (options.pinnedOnly) {
+      // Never hand one provider's tool calls to another: fail here so the caller
+      // can rewrite the conversation instead of getting an opaque 400.
+      const pinnedSlots = order.filter((s) => s.id === preferredSlot);
+      if (pinnedSlots.length === 0) {
+        throw new Error(`AI slot ${preferredSlot} is no longer configured.`);
+      }
+      order.length = 0;
+      order.push(...pinnedSlots);
+    }
   }
 
   let lastStatus = 0;
@@ -137,8 +149,10 @@ export async function chatCompletions(
             Authorization: `Bearer ${slot.key}`,
           },
           body: JSON.stringify({ ...payload, model: slot.model }),
-          // A stalled upstream must fail over quickly, not hang the bot.
-          signal: AbortSignal.timeout(25_000),
+          // A stalled upstream must fail over, not hang the bot — but a slow
+          // free provider still needs room to answer (~37s observed), so the
+          // budget stays under a minute while allowing those replies through.
+          signal: AbortSignal.timeout(45_000),
         });
       } catch {
         // Network-level failure or timeout: try the next key/model.
@@ -227,6 +241,41 @@ function cleanMessage(message: Message): Message {
 }
 
 /**
+ * Rewrites a tool-calling conversation as plain messages, so a different
+ * provider can continue it: the assistant tool_calls and their results become
+ * one system note. Used when the provider that started the turn disappears.
+ */
+function flattenToolHistory(messages: Message[]): Message[] {
+  const kept: Message[] = [];
+  const notes: string[] = [];
+  for (const message of messages) {
+    if (message.role === "tool") {
+      notes.push(`  result: ${String(message.content ?? "").slice(0, 1_500)}`);
+      continue;
+    }
+    if (message.role === "assistant" && Array.isArray(message.tool_calls) && message.tool_calls.length > 0) {
+      for (const call of message.tool_calls) {
+        notes.push(`- ${call.function.name}(${call.function.arguments ?? "{}"})`);
+      }
+      if (typeof message.content === "string" && message.content.trim()) {
+        kept.push({ role: "assistant", content: message.content });
+      }
+      continue;
+    }
+    kept.push(message);
+  }
+  if (notes.length > 0) {
+    kept.push({
+      role: "system",
+      content:
+        "Tools already ran earlier in this turn. Do not call them again; use these results:\n" +
+        notes.join("\n"),
+    });
+  }
+  return kept;
+}
+
+/**
  * Runs the tool-calling loop: ask the model, execute any requested tools with
  * the provided callback, feed results back, and repeat until the model answers
  * in plain text. Returns the assistant's final message. If the round cap is
@@ -241,16 +290,33 @@ export async function runLoop(
 ): Promise<Message> {
   let convo: Message[] = messages.map(cleanMessage);
   let pinned: string | undefined;
+
+  const buildPayload = (withTools: boolean): Record<string, unknown> =>
+    withTools
+      ? { messages: convo, tools, tool_choice: "auto", temperature: 0.2 }
+      : { messages: convo, temperature: 0.2 };
+
+  // A turn stays on one provider while it is pinned (its tool calls carry that
+  // provider's signature). If that provider fails mid-turn, the history is
+  // flattened and another slot finishes the answer instead of failing the turn.
+  const ask = async (withTools: boolean) => {
+    try {
+      return await chatCompletions(buildPayload(withTools), pinned, {
+        pinnedOnly: Boolean(pinned),
+      });
+    } catch (error) {
+      if (!pinned) throw error;
+      console.error(
+        `[ai] ${pinned} failed mid-turn (${error instanceof Error ? error.message : String(error)}); continuing elsewhere`,
+      );
+      convo = flattenToolHistory(convo);
+      pinned = undefined;
+      return await chatCompletions(buildPayload(withTools));
+    }
+  };
+
   for (let round = 0; round < maxRounds; round++) {
-    const { data, slot } = await chatCompletions(
-      {
-        messages: convo,
-        tools,
-        tool_choice: "auto",
-        temperature: 0.2,
-      },
-      pinned,
-    );
+    const { data, slot } = await ask(true);
     pinned = slot;
     const message = (data as { choices?: Array<{ message?: Message }> }).choices?.[0]?.message;
     if (!message) throw new Error("AI returned an empty response.");
@@ -297,7 +363,8 @@ export async function runLoop(
     content:
       "You have used all of your tool calls. Give your final answer now using only the data you have already collected. Do not call any tools.",
   });
-  const { data } = await chatCompletions({ messages: convo.map(cleanMessage), temperature: 0.2 }, pinned);
+  convo = convo.map(cleanMessage);
+  const { data } = await ask(false);
   const message = (data as { choices?: Array<{ message?: Message }> }).choices?.[0]?.message;
   if (!message) throw new Error("AI returned an empty response.");
   return message;
