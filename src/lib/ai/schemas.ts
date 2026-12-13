@@ -94,6 +94,7 @@ export const TABLE_COLUMNS = {
     "name",
     "price",
     "sadek",
+    "status",
     "updated_at",
     "user_id",
   ],

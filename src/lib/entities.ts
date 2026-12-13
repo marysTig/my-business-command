@@ -216,13 +216,16 @@ export const carBuyerFields: Field[] = [
   { name: "notes", label: "Notes", type: "textarea" },
 ];
 
+export const CAR_STATUSES = ["Not sold", "Sold"] as const;
+
 // Cars for sale — « Car Buyers » → onglet « Cars ».
 export const carFields: Field[] = [
   { name: "name", label: "Car name", type: "text", required: true, placeholder: "Clio 4, Golf 7…" },
   { name: "description", label: "Description", type: "textarea" },
-  { name: "price", label: "Price", type: "number" },
+  { name: "price", label: "Price (dinars)", type: "number" },
   { name: "sadek", label: "Sadek", type: "text" },
-  { name: "my_price", label: "My price", type: "number" },
+  { name: "my_price", label: "My price (dinars)", type: "number" },
+  { name: "status", label: "Status", type: "select", options: CAR_STATUSES },
 ];
 
 export const veloraClientFields: Field[] = [
@@ -462,7 +465,7 @@ export const searchColumns: Record<string, string[]> = {
   client_websites: ["project_name", "client_name", "client_email", "domain", "description"],
   saas_projects: ["project_name", "description", "notes"],
   car_buyers: ["name", "phone", "address", "car_interest", "notes"],
-  cars: ["name", "description", "sadek"],
+  cars: ["name", "description", "sadek", "status"],
   velora_clients: ["name", "phone", "email", "address", "city", "notes"],
   velora_expenses: ["label", "category", "notes"],
   personal_expenses: ["label", "category", "notes"],

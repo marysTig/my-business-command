@@ -1,5 +1,5 @@
 -- Cars for sale ("Car Buyers" page → "Cars" tab).
--- Run once in the Supabase SQL editor:
+-- Run in the Supabase SQL editor (safe to run again):
 -- https://supabase.com/dashboard/project/urkumpgexcdszbdtybmi/sql/new
 --
 -- Same conventions as the other tables: uuid id, created_by / created_at /
@@ -14,9 +14,17 @@ create table if not exists public.cars (
   name text not null,
   price numeric,
   sadek text,
+  status text default 'Not sold',
   updated_at timestamptz default now(),
   user_id uuid
 );
+
+-- The table may already exist without "status": add it and fill old rows.
+alter table public.cars add column if not exists status text default 'Not sold';
+
+update public.cars set status = 'Not sold' where status is null or status = '';
+
+alter table public.cars alter column status set default 'Not sold';
 
 create index if not exists cars_name_idx on public.cars (name);
 

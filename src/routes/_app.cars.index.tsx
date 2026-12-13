@@ -4,7 +4,7 @@ import { CrudPage } from "@/components/crud-page";
 import { StatusBadge } from "@/components/status-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate, formatMoney } from "@/lib/db";
-import { CAR_BUYER_STATUSES } from "@/lib/entities";
+import { CAR_BUYER_STATUSES, CAR_STATUSES } from "@/lib/entities";
 
 export const Route = createFileRoute("/_app/cars/")({
   head: () => ({
@@ -32,13 +32,16 @@ function CarsPage() {
         <CrudPage
           table="cars"
           title="Cars"
-          description="The cars you have for sale, with their price, sadek and your price."
+          description="The cars you have for sale, with their price (dinars), sadek, your price (dinars) and status."
+          statusField="status"
+          statusOptions={CAR_STATUSES}
           columns={[
             { key: "name", header: "Car" },
             { key: "description", header: "Description" },
             { key: "price", header: "Price", render: (r) => formatMoney(r["price"]) },
             { key: "sadek", header: "Sadek" },
             { key: "my_price", header: "My price", render: (r) => formatMoney(r["my_price"]) },
+            { key: "status", header: "Status", render: (r) => <StatusBadge value={r["status"]} /> },
           ]}
         />
       </TabsContent>
