@@ -26,6 +26,7 @@ const items = [
   { table: "tasks", label: "Add Task", icon: CheckSquare },
   { table: "client_websites", label: "Add Client Website", icon: Globe },
   { table: "saas_projects", label: "Add SaaS Project", icon: Briefcase },
+  { table: "cars", label: "Add Car", icon: Car },
   { table: "car_buyers", label: "Add Car Buyer", icon: Car },
   { table: "velora_clients", label: "Add Velora Client", icon: Gem },
   { table: "velora_orders", label: "Add Velora Order", icon: Gem },

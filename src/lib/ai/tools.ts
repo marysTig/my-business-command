@@ -10,6 +10,7 @@ import {
   type TableName,
 } from "./schemas";
 import { webSearch } from "./web";
+import { isWebsiteLead } from "../leads";
 
 const LIMIT_MIN = 1;
 const LIMIT_MAX = 50;
@@ -19,6 +20,7 @@ const SEARCH_TABLES: TableName[] = [
   "client_websites",
   "saas_projects",
   "car_buyers",
+  "cars",
   "digital_products",
   "sales",
   "velora_clients",
@@ -44,6 +46,74 @@ function getClient() {
     throw new Error("Supabase is not configured (SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY).");
   }
   return createClient(url, key, { auth: { persistSession: false } });
+}
+
+// Compact lead row: enough to answer "show me the numbers" without pulling
+// credential-like data, and with the saved WhatsApp answer so a prospect is
+// never re-checked blindly.
+const LEAD_FIELDS = [
+  "id",
+  "name",
+  "phone",
+  "email",
+  "desired_city",
+  "service",
+  "desired_property_type",
+  "notes",
+  "status",
+  "source",
+  "budget",
+  "whatsapp_status",
+  "created_at",
+] as const;
+
+const normalize = (value: unknown) =>
+  String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+const phoneDigits = (value: unknown) => String(value ?? "").replace(/\D/g, "");
+
+/** "oran" matches "Es Senia, Oran" but never "Romorantin-Lanthenay". */
+function hasWord(haystack: string, needle: string): boolean {
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(haystack);
+}
+
+/**
+ * Every lead, newest first. PostgREST caps a response at 1000 rows, so the
+ * table is read page by page; a column listed here but not created yet is
+ * dropped and the read retried so an un-migrated WhatsApp column cannot break
+ * the list.
+ */
+async function fetchLeads(): Promise<Record<string, any>[]> {
+  const supabase = getClient();
+  const columns: string[] = LEAD_FIELDS.filter((column) => isValidColumn("leads", column));
+  const pageSize = 1000;
+  const rows: Record<string, any>[] = [];
+  for (let page = 0; page < 5; page += 1) {
+    let data: Record<string, any>[] = [];
+    for (let attempt = 0; ; attempt += 1) {
+      const result = await supabase
+        .from("leads")
+        .select(columns.join(","))
+        .order("created_at", { ascending: false })
+        .range(page * pageSize, page * pageSize + pageSize - 1);
+      if (!result.error) {
+        data = (result.data ?? []) as unknown as Record<string, any>[];
+        break;
+      }
+      const missing = attempt < 3 ? missingColumn(result.error) : null;
+      const index = missing ? columns.indexOf(missing) : -1;
+      if (index === -1 || columns.length === 1) throw result.error;
+      columns.splice(index, 1);
+    }
+    rows.push(...data);
+    if (data.length < pageSize) break;
+  }
+  return rows;
 }
 
 const OPERATORS = ["eq", "neq", "gt", "gte", "lt", "lte", "ilike", "in", "is_null"] as const;
@@ -255,6 +325,37 @@ export const tools: ToolDef[] = [
           table: { type: "string", enum: TABLE_NAMES },
         },
         required: ["table"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_leads",
+      description:
+        "Read the leads (prospection) table as a concrete list with the real phone, email, city, service, need, status and the saved WhatsApp answer. Use it for EVERY request to show/list leads, give phone numbers, list the website leads (Leads → Sites web: service Site web, or a need/notes mentioning a site, redesign, catalog, landing or booking page), or filter by status, city/wilaya, service, WhatsApp state or text. It paginates: read next_offset to continue. Never answer such a request with only a count, and never say you cannot list leads.",
+      parameters: {
+        type: "object",
+        properties: {
+          website_only: {
+            type: "boolean",
+            description: "true to keep only website leads, the same rows as the dashboard's /leads/websites page.",
+          },
+          has_phone: { type: "boolean", description: "true to keep only leads that have a phone number." },
+          status: { type: "string", description: "Exact lead status, e.g. New, Contacted, Qualified, Proposal, Won, Lost." },
+          city: { type: "string", description: "City or wilaya, partial match (e.g. Oran, Alger)." },
+          service: { type: "string", description: "Service or need, partial match (e.g. Site web, SEO, Boutique en ligne)." },
+          whatsapp_status: {
+            type: "string",
+            enum: ["yes", "no", "unverified", "any"],
+            description: "Saved WhatsApp check: yes = has WhatsApp, no = none, unverified = never checked, any = no filter.",
+          },
+          search: { type: "string", description: "Free text across name, phone, email, city, need and notes." },
+          order: { type: "string", enum: ["newest", "name", "city"] },
+          limit: { type: "integer", minimum: 1, maximum: 100, description: "Rows returned per call (default 25)." },
+          offset: { type: "integer", minimum: 0, maximum: 5000, description: "Skip this many matching rows (next page)." },
+          count_only: { type: "boolean", description: "true to get the counts without rows." },
+        },
       },
     },
   },
@@ -587,6 +688,105 @@ export async function executeTool(
     }
     if (Object.keys(sums).length > 0) out["sums"] = sums;
     return out;
+  }
+
+  if (name === "list_leads") {
+    const all = await fetchLeads();
+    const flag = (value: unknown) => value === true || value === "true";
+    const websiteOnly = flag(args["website_only"]);
+    const hasPhone = flag(args["has_phone"]);
+    const status = normalize(args["status"]);
+    const city = normalize(args["city"]);
+    const service = normalize(args["service"]);
+    const whatsapp = normalize(args["whatsapp_status"] ?? "any") || "any";
+    const needle = normalize(args["search"]);
+
+    const filtered = all.filter((row) => {
+      if (websiteOnly && !isWebsiteLead(row)) return false;
+      if (hasPhone && phoneDigits(row["phone"]).length < 8) return false;
+      if (status && normalize(row["status"]) !== status) return false;
+      if (city && !hasWord(normalize(row["desired_city"]), city)) return false;
+      if (service) {
+        const haystack = `${normalize(row["service"])} ${normalize(row["desired_property_type"])} ${normalize(row["notes"])}`;
+        if (!haystack.includes(service)) return false;
+      }
+      const saved = normalize(row["whatsapp_status"]);
+      if (whatsapp === "unverified" && saved !== "") return false;
+      if ((whatsapp === "yes" || whatsapp === "no") && saved !== whatsapp) return false;
+      if (needle) {
+        const haystack = normalize(
+          [
+            row["name"],
+            row["phone"],
+            row["email"],
+            row["desired_city"],
+            row["service"],
+            row["desired_property_type"],
+            row["notes"],
+            row["source"],
+          ].join(" "),
+        );
+        if (!haystack.includes(needle)) return false;
+      }
+      return true;
+    });
+
+    const order = String(args["order"] ?? "newest");
+    if (order === "name") {
+      filtered.sort((a, b) => String(a["name"] ?? "").localeCompare(String(b["name"] ?? ""), "fr"));
+    } else if (order === "city") {
+      filtered.sort((a, b) =>
+        String(a["desired_city"] ?? "").localeCompare(String(b["desired_city"] ?? ""), "fr"),
+      );
+    }
+
+    const limitRaw = Number(args["limit"] ?? 25);
+    const limit = Math.min(Math.max(Number.isFinite(limitRaw) ? Math.trunc(limitRaw) : 25, 1), 100);
+    const offsetRaw = Number(args["offset"] ?? 0);
+    const offset = Math.min(Math.max(Number.isFinite(offsetRaw) ? Math.trunc(offsetRaw) : 0, 0), 5000);
+    const page = flag(args["count_only"]) ? [] : filtered.slice(offset, offset + limit);
+    const savedAs = (value: string) =>
+      filtered.filter((row) => normalize(row["whatsapp_status"]) === value).length;
+
+    return {
+      total_leads: all.length,
+      website_leads_total: all.filter(isWebsiteLead).length,
+      with_phone_total: all.filter((row) => phoneDigits(row["phone"]).length >= 8).length,
+      matching: filtered.length,
+      returned: page.length,
+      offset,
+      next_offset: flag(args["count_only"])
+        ? null
+        : offset + page.length < filtered.length
+          ? offset + page.length
+          : null,
+      whatsapp: {
+        yes: savedAs("yes"),
+        no: savedAs("no"),
+        unverified: savedAs(""),
+      },
+      leads: page.map((row) => ({
+        id: row["id"] ?? null,
+        name: row["name"] ?? null,
+        phone: row["phone"] ?? null,
+        email: row["email"] ?? null,
+        city: row["desired_city"] ?? null,
+        service: String(row["service"] ?? "").trim() || null,
+        need: row["desired_property_type"] ?? null,
+        website_lead: isWebsiteLead(row),
+        status: row["status"] ?? null,
+        whatsapp_status:
+          normalize(row["whatsapp_status"]) === "yes"
+            ? "yes"
+            : normalize(row["whatsapp_status"]) === "no"
+              ? "no"
+              : "unverified",
+        source: row["source"] ?? null,
+        budget: row["budget"] ?? null,
+        notes: row["notes"] ? String(row["notes"]).slice(0, 240) : null,
+        created_at: row["created_at"] ?? null,
+      })),
+    };
   }
 
   if (name === "create_task") {

@@ -216,6 +216,15 @@ export const carBuyerFields: Field[] = [
   { name: "notes", label: "Notes", type: "textarea" },
 ];
 
+// Cars for sale — « Car Buyers » → onglet « Cars ».
+export const carFields: Field[] = [
+  { name: "name", label: "Car name", type: "text", required: true, placeholder: "Clio 4, Golf 7…" },
+  { name: "description", label: "Description", type: "textarea" },
+  { name: "price", label: "Price", type: "number" },
+  { name: "sadek", label: "Sadek", type: "text" },
+  { name: "my_price", label: "My price", type: "number" },
+];
+
 export const veloraClientFields: Field[] = [
   { name: "name", label: "Client name", type: "text", required: true },
   { name: "phone", label: "Phone number", type: "text" },
@@ -433,6 +442,7 @@ export const labelColumn: Record<string, string> = {
   client_websites: "project_name",
   saas_projects: "project_name",
   car_buyers: "name",
+  cars: "name",
   velora_clients: "name",
   velora_orders: "item",
   velora_expenses: "label",
@@ -452,6 +462,7 @@ export const searchColumns: Record<string, string[]> = {
   client_websites: ["project_name", "client_name", "client_email", "domain", "description"],
   saas_projects: ["project_name", "description", "notes"],
   car_buyers: ["name", "phone", "address", "car_interest", "notes"],
+  cars: ["name", "description", "sadek"],
   velora_clients: ["name", "phone", "email", "address", "city", "notes"],
   velora_expenses: ["label", "category", "notes"],
   personal_expenses: ["label", "category", "notes"],
@@ -471,6 +482,7 @@ export const entityRoutes: Record<string, string> = {
   client_websites: "/websites",
   saas_projects: "/saas",
   car_buyers: "/cars",
+  cars: "/cars",
   velora_clients: "/velora",
   velora_orders: "/velora",
   velora_expenses: "/velora",
@@ -490,6 +502,7 @@ export const entityLabels: Record<string, string> = {
   client_websites: "Client Websites",
   saas_projects: "SaaS Projects",
   car_buyers: "Car Buyers",
+  cars: "Cars",
   velora_clients: "Velora Clients",
   velora_orders: "Velora Orders",
   blackchaine_products: "Blackchaine Products",
@@ -508,6 +521,7 @@ export const entityFields: Record<string, Field[]> = {
   client_websites: websiteFields,
   saas_projects: saasFields,
   car_buyers: carBuyerFields,
+  cars: carFields,
   velora_clients: veloraClientFields,
   velora_orders: veloraOrderFields,
   velora_expenses: veloraExpenseFields,

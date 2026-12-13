@@ -171,6 +171,13 @@ async function sendReply(chatId, text, options = {}) {
   }
 }
 
+// Telegram shows plain text, not Markdown tables: a record list has to read
+// line by line, with phone numbers exactly as stored.
+const TELEGRAM_FORMAT = [
+  "",
+  "TELEGRAM SURFACE: your reply is sent to Telegram. Never use Markdown tables, code fences or HTML tags. When you list records, put one per line: Name — phone — city — service/need — status — WhatsApp state. Keep phone numbers exactly as stored.",
+].join("\n");
+
 async function askAssistant(chatId, question) {
   const history = histories.get(chatId) ?? [];
   history.push({ role: "user", content: question });
@@ -178,7 +185,7 @@ async function askAssistant(chatId, question) {
   while (history.length > 16) history.shift();
 
   const reply = await runLoop(
-    [{ role: "system", content: SYSTEM_PROMPT }, ...history],
+    [{ role: "system", content: SYSTEM_PROMPT + TELEGRAM_FORMAT }, ...history],
     tools,
     executeTool,
   );
@@ -200,7 +207,7 @@ const HELP = [
   "/tasks — ✅ tâches par statut",
   "/customers — 👥 clients",
   "/projects — 💼 projets SaaS",
-  "/leads — 🎯 prospects (Algérie) : /leads web, /leads New, /leads Oran",
+  "/leads — 🎯 prospects avec leurs numéros : /leads web, /leads phones, /leads New, /leads Oran",
   "/sales — 💰 ventes et impayés",
   "/expenses — 🧾 dépenses du mois",
   "/prospects — 📎 fichiers de prospection",
@@ -221,7 +228,7 @@ const COMMANDS = [
   { command: "tasks", description: "Mes tâches par statut, avec les dates" },
   { command: "customers", description: "Mes clients" },
   { command: "projects", description: "Mes projets SaaS et leur avancement" },
-  { command: "leads", description: "Mes prospects : /leads web, /leads New, /leads Oran" },
+  { command: "leads", description: "Mes prospects et leurs numéros : /leads web, /leads phones, /leads Oran" },
   { command: "sales", description: "Ventes: total, payé, impayé" },
   { command: "expenses", description: "Mes dépenses perso du mois" },
   { command: "prospects", description: "Fichiers de la liste prospection" },
@@ -325,8 +332,8 @@ async function handleMessage(msg) {
         : "Tell me what to search on the live web (usage: /search <query>).";
     else if (cmd === "leads")
       question = arg
-        ? `List my leads filtered by "${arg}". Read the filter as a status (New, Contacted, Qualified, Proposal, Won, Lost), a city or wilaya, or a service (Site web, Boutique en ligne, SEO, Publicité, Identité visuelle, Application mobile); "web" / "site" means service Site web or a need mentioning a site, redesign, catalog, landing or booking page. Show name, phone, city, service, need and status for each.`
-        : "List my leads grouped by status: total, website leads, and the New ones with phone and city.";
+        ? `Leads request: "${arg}". Call list_leads with the matching filters: "web" / "site" / "sites web" means website_only=true; "phones" / "numéros" / "téléphones" means has_phone=true; otherwise read the argument as a status (New, Contacted, Qualified, Proposal, Won, Lost), a city or wilaya, a service (Site web, Boutique en ligne, SEO, Publicité, Identité visuelle, Application mobile), a WhatsApp state, or free text. Print the actual leads — name, phone exactly as stored, city, service/need, status and WhatsApp state — not only counts. If more remain, say how many and offer the next page.`
+        : "Call list_leads and show: total leads, website leads, leads with a phone, WhatsApp coverage, then the first 25 leads with name, phone, city, service, status and WhatsApp state.";
     else if (cmd === "add") question = arg ? `Add this: ${arg}` : "Ask me what to add.";
     else if (cmd === "edit") question = arg ? `Change this: ${arg}` : "Ask me which record to change.";
     else if (COMMAND_PROMPTS[cmd])

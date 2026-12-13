@@ -85,6 +85,18 @@ export const TABLE_COLUMNS = {
     "user_id",
     "visit_date",
   ],
+  cars: [
+    "created_at",
+    "created_by",
+    "description",
+    "id",
+    "my_price",
+    "name",
+    "price",
+    "sadek",
+    "updated_at",
+    "user_id",
+  ],
   client_websites: [
     "amount_paid",
     "client_email",
