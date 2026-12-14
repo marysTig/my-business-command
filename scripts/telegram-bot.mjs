@@ -119,7 +119,7 @@ const KEYBOARD = {
     ["📊 Vue business", "✅ Tâches"],
     ["🎯 Leads", "🔎 Recherche web"],
     ["💼 Projets SaaS", "🧾 Dépenses"],
-    ["❓ Aide"],
+    ["🚗 Voitures", "❓ Aide"],
   ],
   resize_keyboard: true,
   is_persistent: true,
@@ -133,6 +133,7 @@ const BUTTON_COMMANDS = new Map([
   ["🎯 Leads", "/leads"],
   ["🔎 Recherche web", "/search"],
   ["🧾 Dépenses", "/expenses"],
+  ["🚗 Voitures", "/cars"],
   ["❓ Aide", "/help"],
 ]);
 
@@ -206,6 +207,7 @@ const HELP = [
   "/overview — 📊 vue business (KPI, alertes, échéances)",
   "/tasks — ✅ tâches par statut",
   "/customers — 👥 clients",
+  "/cars — 🚗 voitures à vendre (prix, sadek, statut)",
   "/projects — 💼 projets SaaS",
   "/leads — 🎯 prospects avec leurs numéros : /leads web, /leads phones, /leads New, /leads Oran",
   "/sales — 💰 ventes et impayés",
@@ -227,6 +229,7 @@ const COMMANDS = [
   { command: "overview", description: "Vue business: KPI, alertes, échéances" },
   { command: "tasks", description: "Mes tâches par statut, avec les dates" },
   { command: "customers", description: "Mes clients" },
+  { command: "cars", description: "Voitures à vendre: prix, sadek, statut" },
   { command: "projects", description: "Mes projets SaaS et leur avancement" },
   { command: "leads", description: "Mes prospects et leurs numéros : /leads web, /leads phones, /leads Oran" },
   { command: "sales", description: "Ventes: total, payé, impayé" },
@@ -243,6 +246,7 @@ const COMMANDS = [
 const COMMAND_PROMPTS = {
   tasks: "List my tasks grouped by status, with due dates and priorities.",
   customers: "List my customers with their contact details.",
+  cars: "List my cars for sale with name, price, sadek, my price and status (Not sold or Sold), and say how many are sold.",
   projects: "List my SaaS projects with their status and progress.",
   leads: "List my leads: how many in total, how many are website leads (service is Site web, or desired_property_type and notes mention a site, redesign, catalog, landing or booking page), and the ones with status New. Group by status, show name, phone, city, service and need.",
   sales: "Summarise my sales: totals, amount paid and unpaid.",

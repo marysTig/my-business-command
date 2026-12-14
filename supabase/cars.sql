@@ -35,3 +35,8 @@ create policy "open access" on public.cars for all to anon, authenticated using 
 
 grant select, insert, update, delete on public.cars to anon, authenticated;
 grant all on public.cars to service_role;
+
+-- Ask PostgREST to reload its schema cache, so the API sees the new column
+-- immediately. Without this, inserts can fail with:
+-- "Could not find the 'status' column of 'cars' in the schema cache".
+notify pgrst, 'reload schema';
