@@ -319,6 +319,16 @@ export const TABLE_COLUMNS = {
     "updated_at",
     "user_id",
   ],
+  velora_distributions: [
+    "created_at",
+    "created_by",
+    "id",
+    "name",
+    "price",
+    "quantity",
+    "updated_at",
+    "user_id",
+  ],
   velora_expenses: [
     "amount",
     "category",

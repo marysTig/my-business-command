@@ -69,7 +69,7 @@ export const RESEARCH_SECTIONS: ResearchSection[] = [
   {
     key: "velora",
     label: "Velora",
-    tables: ["velora_clients", "velora_orders", "velora_expenses"],
+    tables: ["velora_clients", "velora_orders", "velora_expenses", "velora_distributions"],
     hint: "marge, opérations, coûts",
   },
   {

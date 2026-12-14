@@ -81,6 +81,7 @@ function VeloraPage() {
         <TabsTrigger value="financement">Gestion financement</TabsTrigger>
         <TabsTrigger value="vendu">Vendu avec prix</TabsTrigger>
         <TabsTrigger value="depenses">Dépenses</TabsTrigger>
+        <TabsTrigger value="distribue">Distribué</TabsTrigger>
       </TabsList>
 
       <TabsContent value="clients">
@@ -139,6 +140,19 @@ function VeloraPage() {
             { key: "expense_date", header: "Date", render: (r) => formatDate(r["expense_date"]) },
             { key: "amount", header: "Montant", render: money("amount") },
             { key: "notes", header: "Notes" },
+          ]}
+        />
+      </TabsContent>
+
+      <TabsContent value="distribue">
+        <CrudPage
+          table="velora_distributions"
+          title="Distribué"
+          description="Articles distribués : nom, quantité et prix."
+          columns={[
+            { key: "name", header: "Nom" },
+            { key: "quantity", header: "Quantité" },
+            { key: "price", header: "Prix", render: (r: any) => formatMoney(r["price"], "DZD") },
           ]}
         />
       </TabsContent>

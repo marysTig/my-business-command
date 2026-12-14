@@ -26,6 +26,7 @@ const SEARCH_TABLES: TableName[] = [
   "velora_clients",
   "velora_orders",
   "velora_expenses",
+  "velora_distributions",
   "personal_expenses",
   "research_reports",
   "leads",

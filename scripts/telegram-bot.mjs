@@ -13,7 +13,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 
-import { stripTags, toTelegramHtml } from "../src/lib/telegram-format.ts";
+import { escapeHtml, stripTags, toTelegramHtml } from "../src/lib/telegram-format.ts";
 
 const ENV_FILES = ["../.env.local", "../.env"];
 for (const file of ENV_FILES) {
@@ -22,7 +22,8 @@ for (const file of ENV_FILES) {
     for (const line of raw.split(/\r?\n/)) {
       const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
       if (match && process.env[match[1]] === undefined) {
-        process.env[match[1]] = match[2].trim();
+        // Values may be quoted in the env file; keep the raw value only.
+        process.env[match[1]] = match[2].trim().replace(/^["']|["']$/g, "");
       }
     }
   } catch {
@@ -259,6 +260,104 @@ function commandsList() {
   return COMMANDS.map((c) => `/${c.command} — ${c.description}`).join("\n");
 }
 
+// ---------- /cars: a fixed layout, not model prose ----------
+// The cars list is written by the bot itself so it always looks the same:
+// one block per car, sold cars apart, and no invented details.
+const CARS_PAGE = 25;
+
+function carName(value) {
+  const name = String(value ?? "").trim().replace(/\s+/g, " ");
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : "Sans nom";
+}
+
+function carMoney(value) {
+  const number = Number(value);
+  if (value === null || value === undefined || value === "" || !Number.isFinite(number)) return "—";
+  return number.toLocaleString("fr-FR");
+}
+
+async function fetchCars() {
+  const url = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"] ?? "";
+  const key =
+    process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ?? "";
+  if (!url || !key) throw new Error("Supabase is not configured (SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY).");
+  const query = "select=name,description,price,my_price,sadek,status,created_at&order=created_at.desc";
+  const res = await fetch(`${url}/rest/v1/cars?${query}`, {
+    headers: { apikey: key, authorization: `Bearer ${key}` },
+  });
+  if (!res.ok) throw new Error(`cars read failed: ${res.status}`);
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows : [];
+}
+
+function carBlock(car, index, showStatus = false) {
+  const isSold = String(car.status ?? "").toLowerCase().trim() === "sold";
+  const lines = [
+    `<b>${index}. ${escapeHtml(carName(car.name))}</b>${showStatus && isSold ? " · ✅ vendue" : ""}`,
+  ];
+  const price = [`💰 ${carMoney(car.price)}`];
+  if (car.my_price !== null && car.my_price !== undefined && car.my_price !== "")
+    price.push(`mon prix ${carMoney(car.my_price)}`);
+  const margin = Number(car.my_price) - Number(car.price);
+  if (
+    Number.isFinite(margin) &&
+    car.price !== null &&
+    car.price !== "" &&
+    car.my_price !== null &&
+    car.my_price !== ""
+  ) {
+    price.push(`marge ${margin > 0 ? "+" : ""}${margin.toLocaleString("fr-FR")}`);
+  }
+  if (car.sadek) price.push(`sadek ${escapeHtml(String(car.sadek).trim())}`);
+  lines.push(price.join(" · "));
+  const description = String(car.description ?? "").trim().replace(/\s+/g, " ");
+  if (description) lines.push(`📝 <i>${escapeHtml(description.slice(0, 120))}${description.length > 120 ? "…" : ""}</i>`);
+  return lines.join("\n");
+}
+
+function formatCars(rows, arg = "") {
+  const wanted = String(arg ?? "").toLowerCase().trim();
+  const isSold = (car) => String(car.status ?? "").toLowerCase().trim() === "sold";
+  const sold = rows.filter(isSold);
+  const available = rows.filter((car) => !isSold(car));
+
+  let list = rows;
+  let title = "Voitures";
+  if (/^(sold|vendue|vendu|vendues|vendus)$/.test(wanted)) {
+    list = sold;
+    title = "Voitures vendues";
+  } else if (/^(not sold|dispo|disponible|a vendre|à vendre|libre)$/.test(wanted)) {
+    list = available;
+    title = "Voitures à vendre";
+  }
+
+  if (rows.length === 0) return "🚗 <b>Voitures</b>\n\nAucune voiture enregistrée.";
+
+  const shown = list.slice(0, CARS_PAGE);
+  const showStatus = !/^(sold|vendue|vendu|vendues|vendus|not sold|dispo|disponible|a vendre|à vendre|libre)$/.test(wanted);
+  const parts = [
+    `🚗 <b>${title}</b>`,
+    `${rows.length} en tout · ${available.length} à vendre · ${sold.length} vendue${sold.length > 1 ? "s" : ""}`,
+  ];
+
+  if (shown.length === 0) {
+    parts.push("", "Rien dans cette liste.");
+    return parts.join("\n");
+  }
+
+  parts.push("", "──────────", "");
+  shown.forEach((car, index) => {
+    parts.push(carBlock(car, index + 1, showStatus));
+    if (index < shown.length - 1) parts.push("");
+  });
+
+  if (list.length > shown.length) {
+    parts.push("", `… et ${list.length - shown.length} autre${list.length - shown.length > 1 ? "s" : ""}.`);
+  }
+  parts.push("", "<i>/cars sold pour les vendues · /add voiture … pour en ajouter</i>");
+  return parts.join("\n");
+}
+
 async function handleMessage(msg) {
   const chatId = msg.chat.id;
   const chatType = String(msg.chat.type ?? "private");
@@ -323,6 +422,24 @@ async function handleMessage(msg) {
     return;
   }
 
+  // /cars is rendered by the bot itself, so the layout never changes.
+  // Anything that looks like a change request (/cars add …) still goes to the assistant.
+  const carsMatch = text.match(/^\/cars\s*([\s\S]*)$/i);
+  if (carsMatch) {
+    const arg = carsMatch[1].trim();
+    if (!/^(add|ajout|ajoute|modifie|change|vends|vendu\s)/i.test(arg)) {
+      try {
+        const cars = await fetchCars();
+        await sendReply(chatId, formatCars(cars, arg), { replyTo: msg.message_id });
+        console.log(`[${chatId}] cars list sent (${cars.length} rows)`);
+      } catch (err) {
+        console.error(`[${chatId}] ${err.message}`);
+        await sendReply(chatId, "😕 Je n'ai pas pu lire les voitures. Réessaie dans un instant.");
+      }
+      return;
+    }
+  }
+
   // Turn a slash command into a concrete request for the assistant.
   const cmdMatch = text.match(/^\/([a-z0-9_]+)\s*([\s\S]*)$/);
   let question = "";
@@ -338,6 +455,7 @@ async function handleMessage(msg) {
       question = arg
         ? `Leads request: "${arg}". Call list_leads with the matching filters: "web" / "site" / "sites web" means website_only=true; "phones" / "numéros" / "téléphones" means has_phone=true; otherwise read the argument as a status (New, Contacted, Qualified, Proposal, Won, Lost), a city or wilaya, a service (Site web, Boutique en ligne, SEO, Publicité, Identité visuelle, Application mobile), a WhatsApp state, or free text. Print the actual leads — name, phone exactly as stored, city, service/need, status and WhatsApp state — not only counts. If more remain, say how many and offer the next page.`
         : "Call list_leads and show: total leads, website leads, leads with a phone, WhatsApp coverage, then the first 25 leads with name, phone, city, service, status and WhatsApp state.";
+    else if (cmd === "cars") question = `Add or change a car with this request: ${arg}`;
     else if (cmd === "add") question = arg ? `Add this: ${arg}` : "Ask me what to add.";
     else if (cmd === "edit") question = arg ? `Change this: ${arg}` : "Ask me which record to change.";
     else if (COMMAND_PROMPTS[cmd])

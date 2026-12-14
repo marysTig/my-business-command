@@ -266,6 +266,12 @@ export const veloraOrderFields: Field[] = [
   { name: "notes", label: "Notes", type: "textarea" },
 ];
 
+export const veloraDistributionFields: Field[] = [
+  { name: "name", label: "Nom", type: "text", required: true },
+  { name: "quantity", label: "Quantité", type: "number" },
+  { name: "price", label: "Prix", type: "number" },
+];
+
 export const veloraExpenseFields: Field[] = [
   { name: "label", label: "Dépense", type: "text", required: true },
   { name: "amount", label: "Montant", type: "number" },
@@ -447,6 +453,7 @@ export const labelColumn: Record<string, string> = {
   car_buyers: "name",
   cars: "name",
   velora_clients: "name",
+  velora_distributions: "name",
   velora_orders: "item",
   velora_expenses: "label",
   blackchaine_products: "name",
@@ -467,6 +474,7 @@ export const searchColumns: Record<string, string[]> = {
   car_buyers: ["name", "phone", "address", "car_interest", "notes"],
   cars: ["name", "description", "sadek", "status"],
   velora_clients: ["name", "phone", "email", "address", "city", "notes"],
+  velora_distributions: ["name"],
   velora_expenses: ["label", "category", "notes"],
   personal_expenses: ["label", "category", "notes"],
   velora_orders: ["item", "financing_org", "notes", "status", "financing_status"],
@@ -487,6 +495,7 @@ export const entityRoutes: Record<string, string> = {
   car_buyers: "/cars",
   cars: "/cars",
   velora_clients: "/velora",
+  velora_distributions: "/velora",
   velora_orders: "/velora",
   velora_expenses: "/velora",
   blackchaine_products: "/blackchaine",
@@ -507,6 +516,7 @@ export const entityLabels: Record<string, string> = {
   car_buyers: "Car Buyers",
   cars: "Cars",
   velora_clients: "Velora Clients",
+  velora_distributions: "Velora Distributions",
   velora_orders: "Velora Orders",
   blackchaine_products: "Blackchaine Products",
   blackchaine_clients: "Blackchaine Clients",
@@ -526,6 +536,7 @@ export const entityFields: Record<string, Field[]> = {
   car_buyers: carBuyerFields,
   cars: carFields,
   velora_clients: veloraClientFields,
+  velora_distributions: veloraDistributionFields,
   velora_orders: veloraOrderFields,
   velora_expenses: veloraExpenseFields,
   blackchaine_products: blackchaineProductFields,
