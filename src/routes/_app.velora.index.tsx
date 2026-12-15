@@ -93,7 +93,7 @@ function GrosSection() {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Gros</CardTitle>
+        <CardTitle className="text-base">Prix d'une unité (gros)</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
@@ -242,6 +242,7 @@ function VeloraPage() {
 
       <TabsContent value="commandes" className="space-y-6">
         <StockSection />
+        <GrosSection />
         <VeloraStats />
         {orderPage("Commandes", "Toutes les commandes et leur statut.", [
           item, client,
