@@ -133,18 +133,20 @@ const STOCK_KEY = "stock_qty";
 function useStock() {
   const { data: settings = [] } = useRows("velora_settings", {});
   const { data: distributions = [] } = useRows("velora_distributions", {});
+  const { data: donations = [] } = useRows("velora_donations", {});
   const { data: orders = [] } = useRows("velora_orders", {});
   const row = settings.find((r) => r["key"] === STOCK_KEY);
   const raw = row?.["value"];
   const initial = raw === null || raw === undefined ? null : Number(raw);
   const distributed = distributions.reduce((total, r) => total + Number(r["quantity"] ?? 0), 0);
+  const donated = donations.reduce((total, r) => total + Number(r["quantity"] ?? 0), 0);
   const sold = orders.length;
-  const remaining = initial === null ? null : initial - distributed - sold;
-  return { row, initial, distributed, sold, remaining };
+  const remaining = initial === null ? null : initial - distributed - donated - sold;
+  return { row, initial, distributed, donated, sold, remaining };
 }
 
 function StockSection() {
-  const { row, initial, distributed, sold, remaining } = useStock();
+  const { row, initial, distributed, donated, sold, remaining } = useStock();
   const save = useSaveRow("velora_settings");
   const [quantity, setQuantity] = useState("");
 
@@ -193,7 +195,7 @@ function StockSection() {
         </Button>
         <p className="text-sm text-muted-foreground" data-testid="stock-current">
           Stock restant : {remaining !== null ? `${remaining} article${remaining === 1 ? "" : "s"}` : "—"}
-          {" "}(initial {initial ?? "—"} − distribué {distributed} − commandes {sold})
+          {" "}(initial {initial ?? "—"} − distribué {distributed} − dons {donated} − commandes {sold})
         </p>
       </CardContent>
     </Card>
@@ -211,6 +213,23 @@ function DistribueTab() {
         columns={[
           { key: "name", header: "Nom" },
           { key: "quantity", header: "Quantité" },
+        ]}
+      />
+    </div>
+  );
+}
+
+function DonsTab() {
+  return (
+    <div className="space-y-6">
+      <StockSection />
+      <CrudPage
+        table="velora_donations"
+        title="Dons"
+        description="Articles donnés : nom et nombre d'articles."
+        columns={[
+          { key: "name", header: "Nom" },
+          { key: "quantity", header: "Nombre d'articles donnés" },
         ]}
       />
     </div>
@@ -242,6 +261,7 @@ function VeloraPage() {
         <TabsTrigger value="vendu">Vendu avec prix</TabsTrigger>
         <TabsTrigger value="depenses">Dépenses</TabsTrigger>
         <TabsTrigger value="distribue">Distribué</TabsTrigger>
+        <TabsTrigger value="dons">Dons</TabsTrigger>
       </TabsList>
 
       <TabsContent value="commandes" className="space-y-6">
@@ -301,6 +321,10 @@ function VeloraPage() {
 
       <TabsContent value="distribue">
         <DistribueTab />
+      </TabsContent>
+
+      <TabsContent value="dons">
+        <DonsTab />
       </TabsContent>
     </Tabs>
   );

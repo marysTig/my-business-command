@@ -1183,6 +1183,36 @@ export type Database = {
         }
         Relationships: []
       }
+      velora_donations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          quantity: number | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          quantity?: number | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          quantity?: number | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       velora_expenses: {
         Row: {
           amount: number | null

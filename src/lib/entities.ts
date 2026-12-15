@@ -273,6 +273,11 @@ export const veloraDistributionFields: Field[] = [
   { name: "quantity", label: "Quantité", type: "number" },
 ];
 
+export const veloraDonationFields: Field[] = [
+  { name: "name", label: "Nom", type: "text", required: true },
+  { name: "quantity", label: "Nombre d'articles donnés", type: "number" },
+];
+
 export const veloraSettingFields: Field[] = [
   { name: "key", label: "Clé", type: "text", required: true },
   { name: "value", label: "Valeur", type: "number" },
@@ -460,6 +465,7 @@ export const labelColumn: Record<string, string> = {
   cars: "name",
   velora_clients: "name",
   velora_distributions: "name",
+  velora_donations: "name",
   velora_settings: "key",
   velora_orders: "item",
   velora_expenses: "label",
@@ -482,6 +488,7 @@ export const searchColumns: Record<string, string[]> = {
   cars: ["name", "description", "sadek", "status"],
   velora_clients: ["name", "phone", "email", "address", "city", "notes"],
   velora_distributions: ["name"],
+  velora_donations: ["name"],
   velora_settings: ["key"],
   velora_expenses: ["label", "category", "notes"],
   personal_expenses: ["label", "category", "notes"],
@@ -504,6 +511,7 @@ export const entityRoutes: Record<string, string> = {
   cars: "/cars",
   velora_clients: "/velora",
   velora_distributions: "/velora",
+  velora_donations: "/velora",
   velora_settings: "/velora",
   velora_orders: "/velora",
   velora_expenses: "/velora",
@@ -526,6 +534,7 @@ export const entityLabels: Record<string, string> = {
   cars: "Cars",
   velora_clients: "Velora Clients",
   velora_distributions: "Velora Distributions",
+  velora_donations: "Velora Dons",
   velora_settings: "Velora Settings",
   velora_orders: "Velora Orders",
   blackchaine_products: "Blackchaine Products",
@@ -547,6 +556,7 @@ export const entityFields: Record<string, Field[]> = {
   cars: carFields,
   velora_clients: veloraClientFields,
   velora_distributions: veloraDistributionFields,
+  velora_donations: veloraDonationFields,
   velora_settings: veloraSettingFields,
   velora_orders: veloraOrderFields,
   velora_expenses: veloraExpenseFields,
