@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
 import { CrudPage } from "@/components/crud-page";
 import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatDate, formatMoney, useRows } from "@/lib/db";
+import { formatDate, formatMoney, useRows, useSaveRow } from "@/lib/db";
 import { VELORA_ORDER_STATUSES } from "@/lib/entities";
 
 export const Route = createFileRoute("/_app/velora/")({
@@ -51,6 +55,127 @@ function VeloraStats() {
           <CardContent className="text-2xl font-semibold tabular-nums">{stat.value}</CardContent>
         </Card>
       ))}
+    </div>
+  );
+}
+
+const GROS_KEY = "gros_price";
+
+function useGrosPrice() {
+  const { data = [] } = useRows("velora_settings", {});
+  const row = data.find((r) => r["key"] === GROS_KEY);
+  const raw = row?.["value"];
+  const value = raw === null || raw === undefined ? null : Number(raw);
+  return { row, value };
+}
+
+function GrosSection() {
+  const { row, value } = useGrosPrice();
+  const save = useSaveRow("velora_settings");
+  const [price, setPrice] = useState("");
+
+  useEffect(() => {
+    if (value !== null) setPrice(String(value));
+  }, [value]);
+
+  const valid = price !== "" && Number.isFinite(Number(price));
+  const dirty = value === null ? price !== "" : Number(price) !== value;
+
+  function submit() {
+    if (!valid) return;
+    save.mutate({
+      ...(row ? { id: row["id"] } : {}),
+      key: GROS_KEY,
+      value: Number(price),
+    });
+  }
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base">Gros</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="gros_price">Prix une seule montre gros (DZD)</Label>
+          <Input
+            id="gros_price"
+            data-testid="gros-price"
+            type="number"
+            min={0}
+            step="any"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            className="w-52"
+          />
+        </div>
+        <Button
+          size="sm"
+          data-testid="gros-save"
+          onClick={submit}
+          disabled={!valid || !dirty || save.isPending}
+        >
+          {save.isPending ? "Enregistrement…" : "Enregistrer"}
+        </Button>
+        <p className="text-sm text-muted-foreground" data-testid="gros-current">
+          Prix actuel : {value !== null ? formatMoney(value, "DZD") : "—"}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function DistribueTab() {
+  const { data = [] } = useRows("velora_distributions", {});
+  const { value: gros } = useGrosPrice();
+  const num = (row: Record<string, any>, key: string) => Number(row[key] ?? 0);
+  const profit = (row: Record<string, any>): number | null =>
+    gros === null ? null : num(row, "price") - num(row, "quantity") * gros;
+  const totalMontant = data.reduce((total, row) => total + num(row, "price"), 0);
+  const totalBenefice = data.reduce((total, row) => total + (profit(row) ?? 0), 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-normal text-muted-foreground">
+              Montant total
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-2xl font-semibold tabular-nums" data-testid="distribue-total-montant">
+            {formatMoney(totalMontant, "DZD")}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-normal text-muted-foreground">
+              Bénéfice total
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-2xl font-semibold tabular-nums" data-testid="distribue-total-benefice">
+            {gros === null ? "—" : formatMoney(totalBenefice, "DZD")}
+          </CardContent>
+        </Card>
+      </div>
+      <CrudPage
+        table="velora_distributions"
+        title="Distribué"
+        description="Articles distribués : nom, quantité, prix et bénéfice."
+        columns={[
+          { key: "name", header: "Nom" },
+          { key: "quantity", header: "Quantité" },
+          { key: "price", header: "Prix", render: (r: any) => formatMoney(r["price"], "DZD") },
+          {
+            key: "profit",
+            header: "Bénéfice",
+            render: (r: any) => {
+              const p = profit(r);
+              return p === null ? "—" : formatMoney(p, "DZD");
+            },
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -129,7 +254,8 @@ function VeloraPage() {
         ])}
       </TabsContent>
 
-      <TabsContent value="depenses">
+      <TabsContent value="depenses" className="space-y-6">
+        <GrosSection />
         <CrudPage
           table="velora_expenses"
           title="Dépenses"
@@ -145,16 +271,7 @@ function VeloraPage() {
       </TabsContent>
 
       <TabsContent value="distribue">
-        <CrudPage
-          table="velora_distributions"
-          title="Distribué"
-          description="Articles distribués : nom, quantité et prix."
-          columns={[
-            { key: "name", header: "Nom" },
-            { key: "quantity", header: "Quantité" },
-            { key: "price", header: "Prix", render: (r: any) => formatMoney(r["price"], "DZD") },
-          ]}
-        />
+        <DistribueTab />
       </TabsContent>
     </Tabs>
   );

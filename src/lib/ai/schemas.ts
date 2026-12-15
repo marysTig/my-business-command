@@ -342,6 +342,15 @@ export const TABLE_COLUMNS = {
     "updated_at",
     "user_id",
   ],
+  velora_settings: [
+    "created_at",
+    "created_by",
+    "id",
+    "key",
+    "updated_at",
+    "user_id",
+    "value",
+  ],
   velora_orders: [
     "client_id",
     "created_at",

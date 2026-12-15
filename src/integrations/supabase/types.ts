@@ -1225,6 +1225,36 @@ export type Database = {
         }
         Relationships: []
       }
+      velora_settings: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          key: string
+          updated_at: string
+          user_id: string | null
+          value: number | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key: string
+          updated_at?: string
+          user_id?: string | null
+          value?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key?: string
+          updated_at?: string
+          user_id?: string | null
+          value?: number | null
+        }
+        Relationships: []
+      }
       velora_orders: {
         Row: {
           client_id: string | null
