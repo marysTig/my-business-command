@@ -198,55 +198,16 @@ function StockSection() {
 }
 
 function DistribueTab() {
-  const { data = [] } = useRows("velora_distributions", {});
-  const { value: gros } = useGrosPrice();
-  const num = (row: Record<string, any>, key: string) => Number(row[key] ?? 0);
-  const profit = (row: Record<string, any>): number | null =>
-    gros === null ? null : num(row, "price") - num(row, "quantity") * gros;
-  const totalMontant = data.reduce((total, row) => total + num(row, "price"), 0);
-  const totalBenefice = data.reduce((total, row) => total + (profit(row) ?? 0), 0);
-
   return (
     <div className="space-y-6">
       <StockSection />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-normal text-muted-foreground">
-              Montant total
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-semibold tabular-nums" data-testid="distribue-total-montant">
-            {formatMoney(totalMontant, "DZD")}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-normal text-muted-foreground">
-              Bénéfice total
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-semibold tabular-nums" data-testid="distribue-total-benefice">
-            {gros === null ? "—" : formatMoney(totalBenefice, "DZD")}
-          </CardContent>
-        </Card>
-      </div>
       <CrudPage
         table="velora_distributions"
         title="Distribué"
-        description="Articles distribués : nom, quantité, prix et bénéfice."
+        description="Articles distribués : nom et quantité."
         columns={[
           { key: "name", header: "Nom" },
           { key: "quantity", header: "Quantité" },
-          { key: "price", header: "Prix", render: (r: any) => formatMoney(r["price"], "DZD") },
-          {
-            key: "profit",
-            header: "Bénéfice",
-            render: (r: any) => {
-              const p = profit(r);
-              return p === null ? "—" : formatMoney(p, "DZD");
-            },
-          },
         ]}
       />
     </div>

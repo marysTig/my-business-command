@@ -283,7 +283,6 @@ export const veloraOrderCreateFields: Field[] = [
 export const veloraDistributionFields: Field[] = [
   { name: "name", label: "Nom", type: "text", required: true },
   { name: "quantity", label: "Quantité", type: "number" },
-  { name: "price", label: "Prix", type: "number" },
 ];
 
 export const veloraSettingFields: Field[] = [
