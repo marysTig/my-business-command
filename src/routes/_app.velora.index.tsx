@@ -215,12 +215,9 @@ function DistribueTab() {
 }
 
 function VeloraPage() {
-  const clients = useRows("velora_clients", {});
-  const clientName = (id?: string) =>
-    (clients.data ?? []).find((row) => row["id"] === id)?.["name"] ?? "—";
   const money = (key: string) => (row: Record<string, any>) => formatMoney(row[key], row["currency"]);
   const item = { key: "item", header: "Article" };
-  const client = { key: "client_id", header: "Client", render: (row: Record<string, any>) => clientName(row["client_id"]) };
+  const client = { key: "client_name", header: "Client" };
   const orderPage = (title: string, description: string, columns: any[], status = false, newFields?: any[]) => (
     <CrudPage
       table="velora_orders"
@@ -236,28 +233,12 @@ function VeloraPage() {
   return (
     <Tabs defaultValue="commandes" className="space-y-4">
       <TabsList className="flex h-auto flex-wrap">
-        <TabsTrigger value="clients">Clients</TabsTrigger>
         <TabsTrigger value="commandes">Commandes</TabsTrigger>
         <TabsTrigger value="financement">Gestion financement</TabsTrigger>
         <TabsTrigger value="vendu">Vendu avec prix</TabsTrigger>
         <TabsTrigger value="depenses">Dépenses</TabsTrigger>
         <TabsTrigger value="distribue">Distribué</TabsTrigger>
       </TabsList>
-
-      <TabsContent value="clients">
-        <CrudPage
-          table="velora_clients"
-          title="Clients"
-          description="Tous les clients Velora et leurs coordonnées."
-          columns={[
-            { key: "name", header: "Client" },
-            { key: "phone", header: "Téléphone" },
-            { key: "city", header: "Ville" },
-            { key: "address", header: "Adresse" },
-            { key: "email", header: "Email" },
-          ]}
-        />
-      </TabsContent>
 
       <TabsContent value="commandes" className="space-y-6">
         <StockSection />

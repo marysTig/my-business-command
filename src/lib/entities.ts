@@ -238,13 +238,7 @@ export const veloraClientFields: Field[] = [
 ];
 
 export const veloraOrderFields: Field[] = [
-  {
-    name: "client_id",
-    label: "Client",
-    type: "relation",
-    relation: "velora_clients",
-    required: true,
-  },
+  { name: "client_name", label: "Client", type: "text", required: true },
   { name: "item", label: "Item / car sold", type: "text", required: true },
   { name: "status", label: "Status", type: "select", options: VELORA_ORDER_STATUSES },
   { name: "order_date", label: "Order date", type: "date" },
@@ -268,13 +262,7 @@ export const veloraOrderFields: Field[] = [
 
 // Formulaire d'une nouvelle commande : client, article, montant de la vente, note.
 export const veloraOrderCreateFields: Field[] = [
-  {
-    name: "client_id",
-    label: "Client",
-    type: "relation",
-    relation: "velora_clients",
-    required: true,
-  },
+  { name: "client_name", label: "Client", type: "text", required: true },
   { name: "item", label: "Article", type: "text", required: true },
   { name: "sale_price", label: "Montant de la vente", type: "number" },
   { name: "notes", label: "Note", type: "textarea" },
@@ -497,7 +485,7 @@ export const searchColumns: Record<string, string[]> = {
   velora_settings: ["key"],
   velora_expenses: ["label", "category", "notes"],
   personal_expenses: ["label", "category", "notes"],
-  velora_orders: ["item", "financing_org", "notes", "status", "financing_status"],
+  velora_orders: ["client_name", "item", "financing_org", "notes", "status", "financing_status"],
   blackchaine_products: ["name", "category", "sizes", "notes"],
   blackchaine_clients: ["name", "phone", "email", "city", "address", "notes"],
   blackchaine_orders: ["item", "size", "channel", "status", "payment_status", "notes"],

@@ -353,6 +353,7 @@ export const TABLE_COLUMNS = {
   ],
   velora_orders: [
     "client_id",
+    "client_name",
     "created_at",
     "created_by",
     "currency",

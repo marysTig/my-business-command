@@ -28,7 +28,6 @@ const items = [
   { table: "saas_projects", label: "Add SaaS Project", icon: Briefcase },
   { table: "cars", label: "Add Car", icon: Car },
   { table: "car_buyers", label: "Add Car Buyer", icon: Car },
-  { table: "velora_clients", label: "Add Velora Client", icon: Gem },
   { table: "velora_orders", label: "Add Velora Order", icon: Gem },
   { table: "digital_products", label: "Add Digital Product", icon: Package },
   { table: "customers", label: "Add Customer", icon: Users },

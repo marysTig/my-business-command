@@ -34,7 +34,6 @@ function VeloraOrderDetail() {
   const [open, setOpen] = useState(false);
 
   const clientId: string | undefined = order?.["client_id"] ?? undefined;
-  const { data: client } = useRow("velora_clients", clientId);
 
   if (isLoading) return <LoadingCards />;
   if (!order)
@@ -81,11 +80,7 @@ function VeloraOrderDetail() {
             <CardTitle className="text-base">Client</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <DetailField label="Name" value={client?.["name"] ?? "—"} />
-            <DetailField label="Phone" value={client?.["phone"] ?? "—"} />
-            <DetailField label="Email" value={client?.["email"] ?? "—"} />
-            <DetailField label="Address" value={client?.["address"] ?? "—"} />
-            <DetailField label="City" value={client?.["city"] ?? "—"} />
+            <DetailField label="Name" value={order["client_name"] ?? "—"} />
           </CardContent>
         </Card>
 

@@ -1258,6 +1258,7 @@ export type Database = {
       velora_orders: {
         Row: {
           client_id: string | null
+          client_name: string | null
           created_at: string
           created_by: string | null
           currency: string
@@ -1280,6 +1281,7 @@ export type Database = {
         }
         Insert: {
           client_id?: string | null
+          client_name?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -1302,6 +1304,7 @@ export type Database = {
         }
         Update: {
           client_id?: string | null
+          client_name?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
