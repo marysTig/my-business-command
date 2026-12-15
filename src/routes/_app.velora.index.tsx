@@ -30,17 +30,20 @@ export const Route = createFileRoute("/_app/velora/")({
 
 function VeloraStats() {
   const { data = [] } = useRows("velora_orders", {});
+  const { value: gros } = useGrosPrice();
   const sum = (key: string) => data.reduce((total, row) => total + Number(row[key] ?? 0), 0);
 
   const sales = sum("sale_price");
   const expenses = sum("expenses");
   const currency = data[0]?.["currency"] ?? "DZD";
+  // Bénéfice = prix de la vente − prix d'une seule montre (gros), pour chaque commande.
+  const profit = gros === null ? null : sales - data.length * gros;
 
   const stats = [
     { label: "Orders", value: String(data.length) },
     { label: "Sales", value: formatMoney(sales, currency) },
     { label: "Expenses", value: formatMoney(expenses, currency) },
-    { label: "Profit", value: formatMoney(sales - expenses, currency) },
+    { label: "Profit", value: profit === null ? "—" : formatMoney(profit, currency) },
   ];
 
   return (
@@ -215,6 +218,7 @@ function DistribueTab() {
 }
 
 function VeloraPage() {
+  const { value: gros } = useGrosPrice();
   const money = (key: string) => (row: Record<string, any>) => formatMoney(row[key], row["currency"]);
   const item = { key: "item", header: "Article" };
   const client = { key: "client_name", header: "Client" };
@@ -246,6 +250,13 @@ function VeloraPage() {
         <VeloraStats />
         {orderPage("Commandes", "Toutes les commandes et leur statut.", [
           item, client,
+          { key: "sale_price", header: "Prix de vente", render: money("sale_price") },
+          {
+            key: "profit",
+            header: "Bénéfice",
+            render: (r: any) =>
+              gros === null ? "—" : formatMoney(Number(r["sale_price"] ?? 0) - gros, r["currency"] ?? "DZD"),
+          },
           { key: "order_date", header: "Date commande", render: (r: any) => formatDate(r["order_date"]) },
           { key: "status", header: "Statut", render: (r: any) => <StatusBadge value={r["status"]} /> },
         ], true, veloraOrderCreateFields)}
