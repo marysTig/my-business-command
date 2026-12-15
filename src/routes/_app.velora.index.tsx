@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate, formatMoney, useRows, useSaveRow } from "@/lib/db";
-import { VELORA_ORDER_STATUSES } from "@/lib/entities";
+import { VELORA_ORDER_STATUSES, veloraOrderCreateFields } from "@/lib/entities";
 
 export const Route = createFileRoute("/_app/velora/")({
   head: () => ({
@@ -125,6 +125,78 @@ function GrosSection() {
   );
 }
 
+const STOCK_KEY = "stock_qty";
+
+function useStock() {
+  const { data: settings = [] } = useRows("velora_settings", {});
+  const { data: distributions = [] } = useRows("velora_distributions", {});
+  const { data: orders = [] } = useRows("velora_orders", {});
+  const row = settings.find((r) => r["key"] === STOCK_KEY);
+  const raw = row?.["value"];
+  const initial = raw === null || raw === undefined ? null : Number(raw);
+  const distributed = distributions.reduce((total, r) => total + Number(r["quantity"] ?? 0), 0);
+  const sold = orders.length;
+  const remaining = initial === null ? null : initial - distributed - sold;
+  return { row, initial, distributed, sold, remaining };
+}
+
+function StockSection() {
+  const { row, initial, distributed, sold, remaining } = useStock();
+  const save = useSaveRow("velora_settings");
+  const [quantity, setQuantity] = useState("");
+
+  useEffect(() => {
+    if (initial !== null) setQuantity(String(initial));
+  }, [initial]);
+
+  const valid = quantity !== "" && Number.isFinite(Number(quantity));
+  const dirty = initial === null ? quantity !== "" : Number(quantity) !== initial;
+
+  function submit() {
+    if (!valid) return;
+    save.mutate({
+      ...(row ? { id: row["id"] } : {}),
+      key: STOCK_KEY,
+      value: Number(quantity),
+    });
+  }
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base">Stock d'articles</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="stock_qty">Quantité d'articles</Label>
+          <Input
+            id="stock_qty"
+            data-testid="stock-qty"
+            type="number"
+            min={0}
+            step={1}
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+            className="w-40"
+          />
+        </div>
+        <Button
+          size="sm"
+          data-testid="stock-save"
+          onClick={submit}
+          disabled={!valid || !dirty || save.isPending}
+        >
+          {save.isPending ? "Enregistrement…" : "Enregistrer"}
+        </Button>
+        <p className="text-sm text-muted-foreground" data-testid="stock-current">
+          Stock restant : {remaining !== null ? `${remaining} article${remaining === 1 ? "" : "s"}` : "—"}
+          {" "}(initial {initial ?? "—"} − distribué {distributed} − commandes {sold})
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
 function DistribueTab() {
   const { data = [] } = useRows("velora_distributions", {});
   const { value: gros } = useGrosPrice();
@@ -136,6 +208,7 @@ function DistribueTab() {
 
   return (
     <div className="space-y-6">
+      <StockSection />
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
@@ -187,12 +260,13 @@ function VeloraPage() {
   const money = (key: string) => (row: Record<string, any>) => formatMoney(row[key], row["currency"]);
   const item = { key: "item", header: "Article" };
   const client = { key: "client_id", header: "Client", render: (row: Record<string, any>) => clientName(row["client_id"]) };
-  const orderPage = (title: string, description: string, columns: any[], status = false) => (
+  const orderPage = (title: string, description: string, columns: any[], status = false, newFields?: any[]) => (
     <CrudPage
       table="velora_orders"
       title={title}
       description={description}
       detailPath="/velora/$id"
+      newFields={newFields}
       {...(status ? { statusField: "status", statusOptions: VELORA_ORDER_STATUSES } : {})}
       columns={columns}
     />
@@ -225,12 +299,13 @@ function VeloraPage() {
       </TabsContent>
 
       <TabsContent value="commandes" className="space-y-6">
+        <StockSection />
         <VeloraStats />
         {orderPage("Commandes", "Toutes les commandes et leur statut.", [
           item, client,
           { key: "order_date", header: "Date commande", render: (r: any) => formatDate(r["order_date"]) },
           { key: "status", header: "Statut", render: (r: any) => <StatusBadge value={r["status"]} /> },
-        ], true)}
+        ], true, veloraOrderCreateFields)}
       </TabsContent>
 
       <TabsContent value="financement">

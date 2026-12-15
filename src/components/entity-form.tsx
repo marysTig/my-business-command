@@ -68,6 +68,7 @@ export function EntityFormDialog({
   defaults,
   title,
   onSaved,
+  newFields,
 }: {
   table: string;
   open: boolean;
@@ -76,8 +77,10 @@ export function EntityFormDialog({
   defaults?: Row | undefined;
   title?: string | undefined;
   onSaved?: ((row: Row) => void) | undefined;
+  /** Fields shown when creating a new row (editing still uses the full list). */
+  newFields?: Field[] | undefined;
 }) {
-  const fields = entityFields[table] ?? [];
+  const fields = !record && newFields ? newFields : (entityFields[table] ?? []);
   const [values, setValues] = useState<Row>(() => emptyValues(fields, defaults));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});

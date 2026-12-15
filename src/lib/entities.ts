@@ -266,6 +266,20 @@ export const veloraOrderFields: Field[] = [
   { name: "notes", label: "Notes", type: "textarea" },
 ];
 
+// Formulaire d'une nouvelle commande : client, article, montant de la vente, note.
+export const veloraOrderCreateFields: Field[] = [
+  {
+    name: "client_id",
+    label: "Client",
+    type: "relation",
+    relation: "velora_clients",
+    required: true,
+  },
+  { name: "item", label: "Article", type: "text", required: true },
+  { name: "sale_price", label: "Montant de la vente", type: "number" },
+  { name: "notes", label: "Note", type: "textarea" },
+];
+
 export const veloraDistributionFields: Field[] = [
   { name: "name", label: "Nom", type: "text", required: true },
   { name: "quantity", label: "Quantité", type: "number" },

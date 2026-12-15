@@ -36,4 +36,9 @@ insert into public.velora_settings (key, value, created_by)
 values ('gros_price', 2822.2, 'init')
 on conflict (key) do nothing;
 
+-- Quantité d'articles en stock au départ (50 montres achetées pour 141110 DZD).
+insert into public.velora_settings (key, value, created_by)
+values ('stock_qty', 50, 'init')
+on conflict (key) do nothing;
+
 notify pgrst, 'reload schema';

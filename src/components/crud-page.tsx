@@ -17,7 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useDeleteRow, useRows, type Row } from "@/lib/db";
-import { labelColumn, searchColumns } from "@/lib/entities";
+import { labelColumn, searchColumns, type Field } from "@/lib/entities";
 
 export type Column = {
   key: string;
@@ -40,9 +40,12 @@ export function CrudPage({
   pageSize = 40,
   countryFilter,
   selectFilters,
+  newFields,
 }: {
   table: string;
   title: string;
+  /** Fields shown in the form when creating a new row. */
+  newFields?: Field[];
   description?: string;
   columns: Column[];
   statusField?: string;
@@ -339,6 +342,7 @@ export function CrudPage({
         onOpenChange={setFormOpen}
         record={editing}
         title={editing ? `Edit ${title}` : `New ${title}`}
+        newFields={newFields}
       />
 
       <ConfirmDelete
