@@ -8,6 +8,7 @@ import {
   Package,
   Plus,
   Shirt,
+  ShoppingBag,
   Target,
   Users,
 } from "lucide-react";
@@ -35,6 +36,8 @@ const items = [
   { table: "blackchaine_products", label: "Add Blackchaine Product", icon: Shirt },
   { table: "blackchaine_orders", label: "Add Blackchaine Order", icon: Shirt },
   { table: "blackchaine_clients", label: "Add Blackchaine Client", icon: Shirt },
+  { table: "myo_orders", label: "Add MYO Order", icon: ShoppingBag },
+  { table: "myo_expenses", label: "Add MYO Expense", icon: ShoppingBag },
   { table: "resources", label: "Add Resource", icon: Library },
 ] as const;
 

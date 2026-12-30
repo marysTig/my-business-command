@@ -38,6 +38,8 @@ const tables = [
   "blackchaine_clients",
   "blackchaine_orders",
   "blackchaine_expenses",
+  "myo_orders",
+  "myo_expenses",
 ] as const;
 
 function SearchPage() {

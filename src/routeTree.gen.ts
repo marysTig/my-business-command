@@ -24,6 +24,7 @@ import { Route as AppCustomersIndexRouteImport } from './routes/_app.customers.i
 import { Route as AppCustomersIdRouteImport } from './routes/_app.customers.$id'
 import { Route as AppLeadsIndexRouteImport } from './routes/_app.leads.index'
 import { Route as AppLeadsWebsitesRouteImport } from './routes/_app.leads.websites'
+import { Route as AppMyoIndexRouteImport } from './routes/_app.myo.index'
 import { Route as AppProductsIndexRouteImport } from './routes/_app.products.index'
 import { Route as AppProductsIdRouteImport } from './routes/_app.products.$id'
 import { Route as AppSaasIndexRouteImport } from './routes/_app.saas.index'
@@ -108,6 +109,11 @@ const AppLeadsWebsitesRoute = AppLeadsWebsitesRouteImport.update({
   path: '/leads/websites',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMyoIndexRoute = AppMyoIndexRouteImport.update({
+  id: '/myo/',
+  path: '/myo/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProductsIndexRoute = AppProductsIndexRouteImport.update({
   id: '/products/',
   path: '/products/',
@@ -174,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/cars/': typeof AppCarsIndexRoute
   '/customers/': typeof AppCustomersIndexRoute
   '/leads/': typeof AppLeadsIndexRoute
+  '/myo/': typeof AppMyoIndexRoute
   '/products/': typeof AppProductsIndexRoute
   '/saas/': typeof AppSaasIndexRoute
   '/velora/': typeof AppVeloraIndexRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/cars': typeof AppCarsIndexRoute
   '/customers': typeof AppCustomersIndexRoute
   '/leads': typeof AppLeadsIndexRoute
+  '/myo': typeof AppMyoIndexRoute
   '/products': typeof AppProductsIndexRoute
   '/saas': typeof AppSaasIndexRoute
   '/velora': typeof AppVeloraIndexRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/_app/cars/': typeof AppCarsIndexRoute
   '/_app/customers/': typeof AppCustomersIndexRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
+  '/_app/myo/': typeof AppMyoIndexRoute
   '/_app/products/': typeof AppProductsIndexRoute
   '/_app/saas/': typeof AppSaasIndexRoute
   '/_app/velora/': typeof AppVeloraIndexRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/cars/'
     | '/customers/'
     | '/leads/'
+    | '/myo/'
     | '/products/'
     | '/saas/'
     | '/velora/'
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
     | '/cars'
     | '/customers'
     | '/leads'
+    | '/myo'
     | '/products'
     | '/saas'
     | '/velora'
@@ -304,6 +315,7 @@ export interface FileRouteTypes {
     | '/_app/cars/'
     | '/_app/customers/'
     | '/_app/leads/'
+    | '/_app/myo/'
     | '/_app/products/'
     | '/_app/saas/'
     | '/_app/velora/'
@@ -422,6 +434,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLeadsWebsitesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/myo/': {
+      id: '/_app/myo/'
+      path: '/myo'
+      fullPath: '/myo/'
+      preLoaderRoute: typeof AppMyoIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/products/': {
       id: '/_app/products/'
       path: '/products'
@@ -507,6 +526,7 @@ interface AppRouteChildren {
   AppCarsIndexRoute: typeof AppCarsIndexRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppLeadsIndexRoute: typeof AppLeadsIndexRoute
+  AppMyoIndexRoute: typeof AppMyoIndexRoute
   AppProductsIndexRoute: typeof AppProductsIndexRoute
   AppSaasIndexRoute: typeof AppSaasIndexRoute
   AppVeloraIndexRoute: typeof AppVeloraIndexRoute
@@ -532,6 +552,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCarsIndexRoute: AppCarsIndexRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppLeadsIndexRoute: AppLeadsIndexRoute,
+  AppMyoIndexRoute: AppMyoIndexRoute,
   AppProductsIndexRoute: AppProductsIndexRoute,
   AppSaasIndexRoute: AppSaasIndexRoute,
   AppVeloraIndexRoute: AppVeloraIndexRoute,

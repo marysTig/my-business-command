@@ -361,6 +361,24 @@ export const blackchaineOrderFields: Field[] = [
   { name: "notes", label: "Notes", type: "textarea" },
 ];
 
+// MYO — section séparée : commandes, revenu mensuel et dépenses.
+export const myoOrderFields: Field[] = [
+  { name: "name", label: "Nom complet", type: "text", required: true },
+  { name: "address", label: "Adresse", type: "text" },
+  { name: "phone", label: "Numéro client", type: "text" },
+  { name: "item", label: "Quoi acheter", type: "text", required: true },
+];
+
+export const myoExpenseFields: Field[] = [
+  { name: "label", label: "Nom de la dépense", type: "text", required: true },
+  { name: "amount", label: "Prix (DZD)", type: "number", required: true },
+];
+
+export const myoRevenueFields: Field[] = [
+  { name: "revenue_date", label: "Mois (une date du mois)", type: "date", required: true },
+  { name: "amount", label: "Montant (DZD)", type: "number", required: true },
+];
+
 export const blackchaineExpenseFields: Field[] = [
   { name: "label", label: "Dépense", type: "text", required: true },
   { name: "amount", label: "Montant", type: "number" },
@@ -472,6 +490,9 @@ export const labelColumn: Record<string, string> = {
   blackchaine_products: "name",
   blackchaine_clients: "name",
   blackchaine_orders: "item",
+  myo_orders: "name",
+  myo_expenses: "label",
+  myo_revenues: "revenue_date",
   blackchaine_expenses: "label",
   personal_expenses: "label",
   digital_products: "product_name",
@@ -496,6 +517,8 @@ export const searchColumns: Record<string, string[]> = {
   blackchaine_products: ["name", "category", "sizes", "notes"],
   blackchaine_clients: ["name", "phone", "email", "city", "address", "notes"],
   blackchaine_orders: ["item", "size", "channel", "status", "payment_status", "notes"],
+  myo_orders: ["name", "address", "phone", "item"],
+  myo_expenses: ["label"],
   blackchaine_expenses: ["label", "category", "supplier", "notes"],
   digital_products: ["product_name", "description", "notes"],
   customers: ["name", "email", "phone", "notes"],
@@ -518,6 +541,9 @@ export const entityRoutes: Record<string, string> = {
   blackchaine_products: "/blackchaine",
   blackchaine_clients: "/blackchaine",
   blackchaine_orders: "/blackchaine",
+  myo_orders: "/myo",
+  myo_expenses: "/myo",
+  myo_revenues: "/myo",
   blackchaine_expenses: "/blackchaine",
   personal_expenses: "/expenses",
   digital_products: "/products",
@@ -540,6 +566,9 @@ export const entityLabels: Record<string, string> = {
   blackchaine_products: "Blackchaine Products",
   blackchaine_clients: "Blackchaine Clients",
   blackchaine_orders: "Blackchaine Orders",
+  myo_orders: "MYO Commandes",
+  myo_expenses: "MYO Dépenses",
+  myo_revenues: "MYO Revenu mensuel",
   blackchaine_expenses: "Blackchaine Dépenses",
   personal_expenses: "Dépenses",
   digital_products: "Digital Products",
@@ -563,6 +592,9 @@ export const entityFields: Record<string, Field[]> = {
   blackchaine_products: blackchaineProductFields,
   blackchaine_clients: blackchaineClientFields,
   blackchaine_orders: blackchaineOrderFields,
+  myo_orders: myoOrderFields,
+  myo_expenses: myoExpenseFields,
+  myo_revenues: myoRevenueFields,
   blackchaine_expenses: blackchaineExpenseFields,
   personal_expenses: personalExpenseFields,
   digital_products: productFields,

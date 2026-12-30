@@ -91,6 +91,12 @@ export const RESEARCH_SECTIONS: ResearchSection[] = [
     hint: "mode/textile, tendances, fournisseurs, boutiques et revendeurs",
   },
   {
+    key: "myo",
+    label: "MYO",
+    tables: ["myo_orders", "myo_expenses", "myo_revenues"],
+    hint: "nouvelles commandes, dépenses et revenu mensuel",
+  },
+  {
     key: "general",
     label: "Recherche libre",
     tables: [],

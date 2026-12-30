@@ -13,6 +13,7 @@ import {
   Search,
   Settings,
   Shirt,
+  ShoppingBag,
   Sparkles,
   Target,
   Users,
@@ -60,6 +61,7 @@ const nav = [
   { to: "/resources", label: "Resources", icon: Library, testId: "nav-resources" },
   { to: "/velora", label: "Velora", icon: Gem, testId: "nav-velora" },
   { to: "/blackchaine", label: "Blackchaine", icon: Shirt, testId: "nav-blackchaine" },
+  { to: "/myo", label: "MYO", icon: ShoppingBag, testId: "nav-myo" },
   { to: "/expenses", label: "Dépenses", icon: Wallet, testId: "nav-expenses" },
   { to: "/settings", label: "Settings", icon: Settings, testId: "nav-settings" },
 ] as const;
