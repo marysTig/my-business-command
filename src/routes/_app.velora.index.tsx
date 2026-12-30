@@ -230,8 +230,6 @@ function DonsTab() {
         columns={[
           { key: "name", header: "Nom" },
           { key: "quantity", header: "Nombre d'articles donnés" },
-          // Un don rapporte 0 : son bénéfice est toujours 0.
-          { key: "profit", header: "Bénéfice", render: () => formatMoney(0, "DZD") },
         ]}
       />
     </div>
