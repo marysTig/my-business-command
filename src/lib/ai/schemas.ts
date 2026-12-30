@@ -192,6 +192,7 @@ export const TABLE_COLUMNS = {
     "item",
     "name",
     "phone",
+    "price",
     "updated_at",
     "user_id",
   ],

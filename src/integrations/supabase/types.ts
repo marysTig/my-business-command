@@ -403,6 +403,7 @@ export type Database = {
           item: string
           name: string
           phone: string | null
+          price: number | null
           updated_at: string
           user_id: string | null
         }
@@ -414,6 +415,7 @@ export type Database = {
           item: string
           name: string
           phone?: string | null
+          price?: number | null
           updated_at?: string
           user_id?: string | null
         }
@@ -425,6 +427,7 @@ export type Database = {
           item?: string
           name?: string
           phone?: string | null
+          price?: number | null
           updated_at?: string
           user_id?: string | null
         }

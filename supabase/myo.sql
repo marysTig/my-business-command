@@ -9,6 +9,7 @@ create table if not exists public.myo_orders (
   address text,
   phone text,
   item text not null,
+  price numeric default 0,
   created_by text,
   created_at timestamptz default now(),
   updated_at timestamptz default now()

@@ -162,12 +162,13 @@ function MyoPage() {
         <CrudPage
           table="myo_orders"
           title="Commandes"
-          description="Nouvelle commande : nom complet, adresse, numéro client et quoi acheter."
+          description="Nouvelle commande : nom complet, adresse, numéro client, quoi acheter et prix."
           columns={[
             { key: "name", header: "Nom complet" },
             { key: "address", header: "Adresse" },
             { key: "phone", header: "Numéro client" },
             { key: "item", header: "Quoi acheter" },
+            { key: "price", header: "Prix", render: (r) => formatMoney(r["price"], CURRENCY) },
           ]}
         />
       </TabsContent>

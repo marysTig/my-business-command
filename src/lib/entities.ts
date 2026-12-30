@@ -367,6 +367,7 @@ export const myoOrderFields: Field[] = [
   { name: "address", label: "Adresse", type: "text" },
   { name: "phone", label: "Numéro client", type: "text" },
   { name: "item", label: "Quoi acheter", type: "text", required: true },
+  { name: "price", label: "Prix (DZD)", type: "number" },
 ];
 
 export const myoExpenseFields: Field[] = [
